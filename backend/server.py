@@ -934,14 +934,14 @@ def perform_update():
                 UPDATE_STATE["status"] = "installing"
                 time.sleep(0.5)
 
-                installed_dir = os.path.expandvars(r"%LOCALAPPDATA%\Programs\Etsuko")
-                target_exe = os.path.join(installed_dir, "etsuko.exe")
+                installed_dir = os.path.expandvars(r"%LOCALAPPDATA%\Programs\etsuko-music")
+                target_exe = os.path.join(installed_dir, "etsuko-music.exe")
                 current_exe = os.path.abspath(sys.executable)
-                bat_path = os.path.join(temp_dir, "etsuko_updater.bat")
+                bat_path = os.path.join(temp_dir, "etsuko_music_updater.bat")
                 
                 bat_content = f"""@echo off
 timeout /t 1 /nobreak >nul
-taskkill /F /IM etsuko.exe >nul 2>&1
+taskkill /F /IM etsuko-music.exe >nul 2>&1
 timeout /t 1 /nobreak >nul
 start "" /wait "{dest_exe}" /SILENT /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS
 if exist "{current_exe}" (

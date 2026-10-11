@@ -5,7 +5,7 @@ import shutil
 
 def build_exe():
     print("=" * 60)
-    print("Compiling Etsuko Standalone Executable (etsuko.exe)...")
+    print("Compiling etsuko music Standalone Executable (etsuko-music.exe)...")
     print("=" * 60)
 
     # Ensure icons and splash screen exist
@@ -17,7 +17,7 @@ def build_exe():
         create_splash.create_splash()
 
     # Compile Standalone OneFile Version (Portable single file)
-    print("\nCompiling Standalone OneFile Version (dist/etsuko.exe)...")
+    print("\nCompiling Standalone OneFile Version (dist/etsuko-music.exe)...")
     cmd_file = [
         sys.executable,
         "-m", "PyInstaller",
@@ -25,7 +25,7 @@ def build_exe():
         "--clean",
         "--onefile",
         "--noconsole",
-        "--name", "etsuko",
+        "--name", "etsuko-music",
         "--icon", "etsuko.ico",
         "--add-data", "frontend;frontend",
         "--add-data", "etsuko.ico;.",
@@ -39,18 +39,18 @@ def build_exe():
     ]
     res = subprocess.run(cmd_file)
 
-    # Create Windows Desktop Shortcut pointing to etsuko.exe
+    # Create Windows Desktop Shortcut pointing to etsuko-music.exe
     try:
-        exe_path = os.path.abspath(os.path.join("dist", "etsuko.exe"))
+        exe_path = os.path.abspath(os.path.join("dist", "etsuko-music.exe"))
         ico_file = os.path.abspath("etsuko.ico")
-        ps_cmd = f'$desktop = [Environment]::GetFolderPath("Desktop"); $WshShell = New-Object -comObject WScript.Shell; $Shortcut = $WshShell.CreateShortcut("$desktop\\Etsuko.lnk"); $Shortcut.TargetPath = "{exe_path}"; $Shortcut.WorkingDirectory = "{os.path.dirname(exe_path)}"; $Shortcut.IconLocation = "{ico_file}"; $Shortcut.Save()'
+        ps_cmd = f'$desktop = [Environment]::GetFolderPath("Desktop"); $WshShell = New-Object -comObject WScript.Shell; $Shortcut = $WshShell.CreateShortcut("$desktop\\etsuko music.lnk"); $Shortcut.TargetPath = "{exe_path}"; $Shortcut.WorkingDirectory = "{os.path.dirname(exe_path)}"; $Shortcut.IconLocation = "{ico_file}"; $Shortcut.Save()'
         subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True)
         print(f"\n[Etsuko] Updated Desktop Shortcut to point to {exe_path}")
     except Exception as e:
         print(f"[Etsuko] Shortcut note: {e}")
 
     if res.returncode == 0:
-        onefile_path = os.path.abspath(os.path.join("dist", "etsuko.exe"))
+        onefile_path = os.path.abspath(os.path.join("dist", "etsuko-music.exe"))
         size_mb = os.path.getsize(onefile_path) / (1024 * 1024)
 
         # Compile Inno Setup Windows Installer if available
@@ -64,11 +64,11 @@ def build_exe():
         iscc_path = next((p for p in iscc_candidates if p and os.path.exists(p)), None)
         if iscc_path and os.path.exists("installer.iss"):
             print("\n" + "=" * 60)
-            print("Compiling Windows Setup Installer (Etsuko_Setup.exe)...")
+            print("Compiling Windows Setup Installer (Etsuko_Music_Setup.exe)...")
             print("=" * 60)
             setup_res = subprocess.run([iscc_path, "installer.iss"])
             if setup_res.returncode == 0:
-                setup_exe = os.path.abspath(os.path.join("dist", "Etsuko_Setup.exe"))
+                setup_exe = os.path.abspath(os.path.join("dist", "Etsuko_Music_Setup.exe"))
 
         print("\n" + "=" * 60)
         print("BUILD SUCCESSFUL!")
@@ -76,7 +76,7 @@ def build_exe():
         if setup_exe and os.path.exists(setup_exe):
             setup_mb = os.path.getsize(setup_exe) / (1024 * 1024)
             print(f"Windows Setup:    {setup_exe} ({setup_mb:.2f} MB)")
-        print(f"Desktop Shortcut: [Desktop]\\Etsuko.lnk")
+        print(f"Desktop Shortcut: [Desktop]\\etsuko music.lnk")
         print("=" * 60)
         return True
     

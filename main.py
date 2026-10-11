@@ -80,13 +80,13 @@ def main():
     if sys.platform == 'win32':
         try:
             import ctypes
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('etsuko.audio.engine.v68')
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('etsuko.music.pc.player')
         except Exception:
             pass
 
     # Launch desktop UI without blank flash
     window = webview.create_window(
-        title='Etsuko',
+        title='etsuko music',
         url=url,
         width=1280,
         height=820,

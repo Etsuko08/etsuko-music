@@ -1,6 +1,6 @@
 {
   "version": "69.5",
   "changelog": "Full mobile feature parity: Expanded Now Playing player, synchronized & interactive lyrics, pure ML Radio smart auto-queue, and local offline downloads",
-  "download_url": "https://github.com/Etsuko08/etsuko-music/releases/download/v69.5/Etsuko_Setup.exe",
-  "download_url_standalone": "https://github.com/Etsuko08/etsuko-music/releases/download/v69.5/etsuko.exe"
+  "download_url": "https://github.com/Etsuko08/etsuko-music/releases/download/v69.5/Etsuko_Music_Setup.exe",
+  "download_url_standalone": "https://github.com/Etsuko08/etsuko-music/releases/download/v69.5/etsuko-music.exe"
 }

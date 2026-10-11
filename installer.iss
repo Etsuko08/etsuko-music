@@ -1,22 +1,22 @@
-; Inno Setup Script for Etsuko Standalone Music Engine
+; Inno Setup Script for Etsuko Music Standalone Audio Engine
 ; Creates a professional Windows Setup Installer without requiring admin rights
 
-#define MyAppName "Etsuko"
+#define MyAppName "etsuko music"
 #define MyAppVersion "69.5"
 #define MyAppPublisher "Etsuko Neural Audio"
-#define MyAppExeName "etsuko.exe"
+#define MyAppExeName "etsuko-music.exe"
 
 [Setup]
-AppId={{9F82A4C1-3A2B-4F88-88E2-1A2D99E10B68}
+AppId={{B521D780-60A1-48C3-9DF4-4A3C8B76E2A1}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={localappdata}\Programs\{#MyAppName}
+DefaultDirName={localappdata}\Programs\etsuko-music
 DisableProgramGroupPage=yes
 DefaultGroupName={#MyAppName}
 PrivilegesRequired=lowest
 OutputDir=dist
-OutputBaseFilename=Etsuko_Setup
+OutputBaseFilename=Etsuko_Music_Setup
 SetupIconFile=etsuko.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -47,8 +47,8 @@ function InitializeSetup(): Boolean;
 var
   ResultCode: Integer;
 begin
-  // Terminate any running etsuko.exe instances before copying files so DeleteFile never fails with Error 5
-  Exec('taskkill.exe', '/F /IM etsuko.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  // Terminate any running etsuko-music.exe instances before copying files so DeleteFile never fails with Error 5
+  Exec('taskkill.exe', '/F /IM etsuko-music.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Result := True;
 end;
 
@@ -56,6 +56,6 @@ function InitializeUninstall(): Boolean;
 var
   ResultCode: Integer;
 begin
-  Exec('taskkill.exe', '/F /IM etsuko.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/F /IM etsuko-music.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Result := True;
 end;

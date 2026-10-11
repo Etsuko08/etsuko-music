@@ -601,7 +601,7 @@ class EtsukoApp {
 
       const verLabel = document.getElementById('profile-version-label');
       if (verLabel && data.currentVersion) {
-        verLabel.textContent = `Etsuko Studio v${data.currentVersion}`;
+        verLabel.textContent = `etsuko music v${data.currentVersion}`;
       }
 
       if (data.error) {
