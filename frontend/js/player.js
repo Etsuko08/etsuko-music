@@ -192,8 +192,15 @@ class EtsukoPlayer {
           console.warn('[Etsuko] Web Audio visualizer not available:', e);
         }
       }
-      if (this.audioContext && this.audioContext.state === 'suspended') {
-        this.audioContext.resume();
+      if (this.audioContext) {
+        this.audioContext.onstatechange = () => {
+          if (this.audioContext.state === 'suspended' && this.isPlaying) {
+            this.audioContext.resume().catch(() => {});
+          }
+        };
+        if (this.audioContext.state === 'suspended') {
+          this.audioContext.resume().catch(() => {});
+        }
       }
     };
     window.addEventListener('click', setupAudioContext, { once: true });
@@ -1158,7 +1165,8 @@ class EtsukoPlayer {
 
   handleAudioError(e) {
     if (this.userPaused) return;
-    console.warn('[Etsuko] HTMLAudioElement error:', e);
+    if (this.audio.error && this.audio.error.code === 1) return;
+    console.warn('[Etsuko] HTMLAudioElement error:', e, this.audio.error);
     this.handlePlaybackFailure();
   }
 

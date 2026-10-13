@@ -61,6 +61,8 @@ except Exception as e:
     ytmusic = None
 
 def get_yt_dlp_opts():
+    import shutil
+    node_path = shutil.which('node')
     opts = {
         'format': 'bestaudio[ext=m4a]/bestaudio/best',
         'quiet': True,
@@ -69,10 +71,16 @@ def get_yt_dlp_opts():
         'extract_flat': False,
         'skip_download': True,
         'socket_timeout': 8,
-        'retries': 2,
+        'retries': 3,
         'source_address': '0.0.0.0',
+        'extractor_args': {
+            'youtube': {
+                'player_client': ['android', 'web']
+            }
+        }
     }
-    opts['js_runtimes'] = {'node': {}}
+    if node_path:
+        opts['js_runtimes'] = {'node': {'path': node_path}}
     return opts
 
 def resolve_audio_stream(video_id, force=False):
@@ -90,12 +98,14 @@ def resolve_audio_stream(video_id, force=False):
             info = ydl.extract_info(url, download=False)
             stream_url = info.get('url')
             if not stream_url and 'formats' in info:
-                audio_formats = [f for f in info['formats'] if f.get('acodec') != 'none' and f.get('vcodec') == 'none']
+                audio_formats = [f for f in info['formats'] if f.get('acodec') != 'none' and f.get('vcodec') == 'none' and f.get('url')]
                 if audio_formats:
                     audio_formats.sort(key=lambda x: x.get('abr') or 0, reverse=True)
                     stream_url = audio_formats[0].get('url')
                 else:
-                    stream_url = info['formats'][-1].get('url')
+                    valid_formats = [f for f in info['formats'] if f.get('url')]
+                    if valid_formats:
+                        stream_url = valid_formats[-1].get('url')
             
             if stream_url:
                 STREAM_CACHE[video_id] = (stream_url, now + CACHE_EXPIRY)
