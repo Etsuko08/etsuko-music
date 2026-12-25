@@ -48,7 +48,7 @@ app = Bottle()
 CACHE_EXPIRY = 1500  # 25 mins (YouTube signed URLs expire sooner on some edges)
 STREAM_CACHE = {}
 
-APP_VERSION = "69.5"
+APP_VERSION = "69.6"
 UPDATE_BEACON_URL = "https://raw.githubusercontent.com/Etsuko08/etsuko-music/main/version.json"
 
 DOWNLOADS_DIR = os.path.join(os.path.expanduser("~"), ".etsuko", "downloads")

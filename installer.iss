@@ -2,7 +2,7 @@
 ; Creates a professional Windows Setup Installer without requiring admin rights
 
 #define MyAppName "etsuko music"
-#define MyAppVersion "69.5"
+#define MyAppVersion "69.6"
 #define MyAppPublisher "Etsuko Neural Audio"
 #define MyAppExeName "etsuko-music.exe"
 

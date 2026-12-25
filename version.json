@@ -1,6 +1,6 @@
 {
-  "version": "69.5",
-  "changelog": "Full mobile feature parity: Expanded Now Playing player, synchronized & interactive lyrics, pure ML Radio smart auto-queue, and local offline downloads",
-  "download_url": "https://github.com/Etsuko08/etsuko-music/releases/download/v69.5/Etsuko_Music_Setup.exe",
-  "download_url_standalone": "https://github.com/Etsuko08/etsuko-music/releases/download/v69.5/etsuko-music.exe"
+  "version": "69.6",
+  "changelog": "Pure Obsidian Apple Liquid Glass UI, daily personalized Editorial Home (Jump Back In, Made For You mixes, Because You Listened To), tonal Browse Genres, anti-403 multi-tier streaming engine with ffmpeg fallback, and lyrics videoId fix",
+  "download_url": "https://github.com/Etsuko08/etsuko-music/releases/download/v69.6/Etsuko_Music_Setup.exe",
+  "download_url_standalone": "https://github.com/Etsuko08/etsuko-music/releases/download/v69.6/etsuko-music.exe"
 }
