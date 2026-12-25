@@ -44,8 +44,8 @@ BaseRequest.MEMFILE_MAX = 50 * 1024 * 1024
 
 app = Bottle()
 
-# In-memory cache for stream URLs to keep playback snappy
-CACHE_EXPIRY = 1800  # 30 mins
+# In-memory cache for resolved stream objects (url + required CDN headers + mime type)
+CACHE_EXPIRY = 1500  # 25 mins (YouTube signed URLs expire sooner on some edges)
 STREAM_CACHE = {}
 
 APP_VERSION = "69.5"
@@ -54,65 +54,203 @@ UPDATE_BEACON_URL = "https://raw.githubusercontent.com/Etsuko08/etsuko-music/mai
 DOWNLOADS_DIR = os.path.join(os.path.expanduser("~"), ".etsuko", "downloads")
 os.makedirs(DOWNLOADS_DIR, exist_ok=True)
 
+DEFAULT_STREAM_UA = (
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+    'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+)
+
 try:
     ytmusic = YTMusic()
 except Exception as e:
     print(f"[Etsuko] Warning initializing YTMusic: {e}")
     ytmusic = None
 
-def get_yt_dlp_opts():
+def _detect_js_runtimes():
     import shutil
+    runtimes = {}
     node_path = shutil.which('node')
+    deno_path = shutil.which('deno')
+    if node_path:
+        runtimes['node'] = {'path': node_path}
+    if deno_path:
+        runtimes['deno'] = {'path': deno_path}
+    return runtimes
+
+def get_yt_dlp_opts(player_clients=None, fmt=None):
     opts = {
-        'format': 'bestaudio[ext=m4a]/bestaudio/best',
+        'format': fmt or (
+            'bestaudio[ext=m4a][protocol=https]/bestaudio[protocol=https]/'
+            'bestaudio[ext=m4a][protocol^=http]/bestaudio[protocol^=http]/'
+            'bestaudio[ext=m4a]/bestaudio/best'
+        ),
         'quiet': True,
         'no_warnings': True,
         'noplaylist': True,
         'extract_flat': False,
         'skip_download': True,
-        'socket_timeout': 8,
-        'retries': 3,
+        'socket_timeout': 10,
+        'retries': 2,
         'source_address': '0.0.0.0',
-        'extractor_args': {
-            'youtube': {
-                'player_client': ['android', 'web']
-            }
-        }
     }
-    if node_path:
-        opts['js_runtimes'] = {'node': {'path': node_path}}
+    js_runtimes = _detect_js_runtimes()
+    if js_runtimes:
+        opts['js_runtimes'] = js_runtimes
+    if player_clients:
+        opts['extractor_args'] = {'youtube': {'player_client': player_clients}}
     return opts
 
-def resolve_audio_stream(video_id, force=False):
+def _pick_best_audio_format(info, exclude_format_ids=None, allow_hls=False):
+    """Select the best direct HTTPS audio format, excluding failed format IDs."""
+    exclude_ids = set(exclude_format_ids or ())
+    formats = info.get('formats') or []
+    direct_url = info.get('url')
+    direct_proto = (info.get('protocol') or '').lower()
+    direct_ext = (info.get('ext') or '').lower()
+    direct_fid = str(info.get('format_id') or '')
+
+    # Prefer audio-only direct HTTPS/HTTP formats (m4a 140 -> webm/opus 251 -> m4a 139)
+    audio_http = [
+        f for f in formats
+        if f.get('url')
+        and str(f.get('format_id') or '') not in exclude_ids
+        and f.get('acodec') not in (None, 'none')
+        and f.get('vcodec') in (None, 'none')
+        and 'm3u8' not in (f.get('protocol') or '').lower()
+        and 'dash' not in (f.get('protocol') or '').lower()
+        and (f.get('url') or '').startswith('http')
+    ]
+    if audio_http:
+        audio_http.sort(
+            key=lambda x: (
+                1 if (x.get('ext') or '').lower() == 'm4a' else 0,
+                float(x.get('abr') or x.get('tbr') or 0),
+            ),
+            reverse=True,
+        )
+        chosen = audio_http[0]
+        return (
+            chosen.get('url'),
+            chosen.get('ext') or 'm4a',
+            chosen.get('http_headers') or info.get('http_headers') or {},
+            str(chosen.get('format_id') or ''),
+            (chosen.get('protocol') or '').lower(),
+        )
+
+    if direct_url and direct_fid not in exclude_ids and 'm3u8' not in direct_proto and direct_url.startswith('http'):
+        return direct_url, direct_ext or 'm4a', info.get('http_headers') or {}, direct_fid, direct_proto
+
+    # Fallback: muxed direct HTTP format
+    muxed_http = [
+        f for f in formats
+        if f.get('url')
+        and str(f.get('format_id') or '') not in exclude_ids
+        and f.get('acodec') not in (None, 'none')
+        and 'm3u8' not in (f.get('protocol') or '').lower()
+        and (f.get('url') or '').startswith('http')
+    ]
+    if muxed_http:
+        muxed_http.sort(key=lambda x: float(x.get('abr') or x.get('tbr') or 0), reverse=True)
+        chosen = muxed_http[0]
+        return (
+            chosen.get('url'),
+            chosen.get('ext') or 'mp4',
+            chosen.get('http_headers') or info.get('http_headers') or {},
+            str(chosen.get('format_id') or ''),
+            (chosen.get('protocol') or '').lower(),
+        )
+
+    if allow_hls:
+        hls_audio = [
+            f for f in formats
+            if f.get('url')
+            and f.get('acodec') not in (None, 'none')
+            and 'm3u8' in (f.get('protocol') or '').lower()
+        ]
+        if hls_audio:
+            hls_audio.sort(key=lambda x: float(x.get('abr') or x.get('tbr') or 0), reverse=True)
+            chosen = hls_audio[0]
+            return (
+                chosen.get('url'),
+                'mp3',
+                chosen.get('http_headers') or info.get('http_headers') or {},
+                str(chosen.get('format_id') or ''),
+                'm3u8',
+            )
+
+    return None, None, {}, '', ''
+
+def _infer_audio_mime(ext, upstream_ct=None):
+    ext_l = (ext or '').lower()
+    if upstream_ct and upstream_ct.startswith('audio/'):
+        return upstream_ct
+    if ext_l in ('m4a', 'mp4', 'aac'):
+        return 'audio/mp4'
+    if ext_l == 'webm':
+        return 'audio/webm'
+    if ext_l in ('opus', 'ogg'):
+        return 'audio/ogg'
+    if ext_l == 'mp3':
+        return 'audio/mpeg'
+    return upstream_ct or 'audio/mp4'
+
+def resolve_audio_stream_info(video_id, force=False, exclude_tiers=None, exclude_format_ids=None, allow_hls=False):
+    """Anti-403 multi-tier yt-dlp resolver returning dict {url, ext, formatId, headers, tier, protocol}."""
     now = time.time()
-    if not force and video_id in STREAM_CACHE:
-        url, exp = STREAM_CACHE[video_id]
-        if now < exp:
-            return url
+    excluded_t = set(exclude_tiers or ())
+    excluded_f = set(exclude_format_ids or ())
+
+    if not force and not excluded_t and not excluded_f and video_id in STREAM_CACHE:
+        entry = STREAM_CACHE[video_id]
+        if isinstance(entry, dict) and now < entry.get('expires', 0) and entry.get('url'):
+            return entry
 
     url = f"https://www.youtube.com/watch?v={video_id}"
     import yt_dlp
-    ydl_opts = get_yt_dlp_opts()
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-            stream_url = info.get('url')
-            if not stream_url and 'formats' in info:
-                audio_formats = [f for f in info['formats'] if f.get('acodec') != 'none' and f.get('vcodec') == 'none' and f.get('url')]
-                if audio_formats:
-                    audio_formats.sort(key=lambda x: x.get('abr') or 0, reverse=True)
-                    stream_url = audio_formats[0].get('url')
-                else:
-                    valid_formats = [f for f in info['formats'] if f.get('url')]
-                    if valid_formats:
-                        stream_url = valid_formats[-1].get('url')
-            
-            if stream_url:
-                STREAM_CACHE[video_id] = (stream_url, now + CACHE_EXPIRY)
-                return stream_url
-    except Exception as e:
-        print(f"[Etsuko] Error resolving stream for {video_id}: {e}")
+
+    tiers = [
+        ('default', None, None),
+        ('tv_mweb', ['tv', 'mweb'], None),
+        ('android_vr_safari', ['android_vr', 'web_safari'], 'bestaudio/best'),
+        ('web_fallback', ['web'], 'bestaudio/best'),
+    ]
+
+    for tier_name, clients, fmt in tiers:
+        if tier_name in excluded_t:
+            continue
+        ydl_opts = get_yt_dlp_opts(player_clients=clients, fmt=fmt)
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+                if not info:
+                    continue
+                stream_url, ext, http_headers, format_id, protocol = _pick_best_audio_format(
+                    info, exclude_format_ids=excluded_f, allow_hls=allow_hls
+                )
+                if stream_url:
+                    clean_headers = dict(http_headers) if isinstance(http_headers, dict) else {}
+                    if 'User-Agent' not in clean_headers:
+                        clean_headers['User-Agent'] = DEFAULT_STREAM_UA
+                    entry = {
+                        'url': stream_url,
+                        'ext': ext or 'm4a',
+                        'formatId': format_id,
+                        'protocol': protocol,
+                        'headers': clean_headers,
+                        'tier': tier_name,
+                        'expires': now + CACHE_EXPIRY,
+                    }
+                    if not excluded_t and not excluded_f:
+                        STREAM_CACHE[video_id] = entry
+                    return entry
+        except Exception as e:
+            print(f"[Etsuko] Resolver tier '{tier_name}' failed for {video_id}: {str(e)[:180]}")
+            continue
+
     return None
+
+def resolve_audio_stream(video_id, force=False):
+    info = resolve_audio_stream_info(video_id, force=force)
+    return info['url'] if info else None
 
 def clean_thumbnail(thumbnails, video_id=None):
     if not thumbnails:
@@ -266,132 +404,444 @@ def search_tracks():
 
     return {"results": results}
 
-HOME_CACHE = {"trending": [], "expires": 0}
+HOME_CACHE = {
+    "trending": [],
+    "because": {},
+    "artist_mix": {},
+    "day_key": "",
+    "expires": 0,
+}
 
-def fetch_live_trending_async():
+def _daily_rng(salt=""):
+    import random, datetime
+    day_key = datetime.date.today().isoformat()
+    return random.Random(f"etsuko::{day_key}::{salt}"), day_key
+
+def _fetch_related_cached(video_id, day_key):
+    cache_key = f"{day_key}:{video_id}"
+    cached = HOME_CACHE["because"].get(cache_key)
+    if cached and len(cached) >= 4:
+        return cached
+    tracks = fetch_ml_radio(video_id)
+    if tracks:
+        HOME_CACHE["because"][cache_key] = tracks[:14]
+        return tracks[:14]
+    return []
+
+def _warm_home_caches_async(day_key, seed_vid=None, top_artist=None):
     try:
-        raw_songs = ytmusic.search('Top 50 Global Hits', filter='songs', limit=25)
-        parsed = []
-        for item in raw_songs:
-            video_id = item.get('videoId')
-            if not video_id:
-                continue
-            artists = ", ".join([a['name'] for a in item.get('artists', [{'name': 'Unknown'}])])
-            parsed.append({
-                "videoId": video_id,
-                "title": item.get('title', 'Unknown Track'),
-                "artist": artists,
-                "duration": item.get('duration', '3:30'),
-                "thumbnail": clean_thumbnail(item.get('thumbnails', [])),
-                "isLiked": db.is_liked(video_id)
-            })
-        if parsed:
-            HOME_CACHE["trending"] = parsed
-            HOME_CACHE["expires"] = time.time() + 1800
+        # 1. Refresh global trending
+        if ytmusic:
+            raw_songs = ytmusic.search('Top 50 Global Hits', filter='songs', limit=28)
+            parsed = []
+            for item in raw_songs:
+                vid = item.get('videoId')
+                if not vid:
+                    continue
+                artists = ", ".join([a['name'] for a in item.get('artists', [{'name': 'Unknown'}])])
+                parsed.append({
+                    "videoId": vid,
+                    "title": item.get('title', 'Unknown Track'),
+                    "artist": artists,
+                    "duration": item.get('duration', '3:30'),
+                    "thumbnail": clean_thumbnail(item.get('thumbnails', []), vid),
+                    "isLiked": db.is_liked(vid)
+                })
+            if parsed:
+                HOME_CACHE["trending"] = parsed
+                HOME_CACHE["day_key"] = day_key
+                HOME_CACHE["expires"] = time.time() + 3600
+
+        # 2. Warm "Because You Listened To" seed radio
+        if seed_vid:
+            _fetch_related_cached(seed_vid, day_key)
+
+        # 3. Warm Top Artist daily mix
+        if top_artist and ytmusic:
+            ak = f"{day_key}:{top_artist.lower()}"
+            if ak not in HOME_CACHE["artist_mix"]:
+                raw_a = ytmusic.search(f"{top_artist} songs", filter='songs', limit=16)
+                parsed_a = []
+                for item in raw_a:
+                    vid = item.get('videoId')
+                    if not vid:
+                        continue
+                    artists = ", ".join([a['name'] for a in item.get('artists', [{'name': 'Unknown'}])])
+                    parsed_a.append({
+                        "videoId": vid,
+                        "title": item.get('title', 'Unknown Track'),
+                        "artist": artists,
+                        "duration": item.get('duration', '3:30'),
+                        "thumbnail": clean_thumbnail(item.get('thumbnails', []), vid),
+                        "isLiked": db.is_liked(vid)
+                    })
+                if parsed_a:
+                    HOME_CACHE["artist_mix"][ak] = parsed_a
     except Exception as e:
-        print(f"[Etsuko] Live trending fetch error: {e}")
+        print(f"[Etsuko] Home warm error: {e}")
 
 @app.route('/api/home', method=['GET'])
 def get_home_feed():
+    import datetime
     now = time.time()
-    
-    if HOME_CACHE["trending"] and now < HOME_CACHE["expires"]:
-        trending_tracks = HOME_CACHE["trending"]
-    else:
-        # Instant 0.001s response with verified default hits
-        trending_tracks = [{**t, "isLiked": db.is_liked(t["videoId"])} for t in DEFAULT_TRENDING]
-        # Refresh in background without blocking startup
-        if now >= HOME_CACHE["expires"]:
-            HOME_CACHE["expires"] = now + 600  # Avoid multiple spawns
-            threading.Thread(target=fetch_live_trending_async, daemon=True).start()
+    refresh_salt = str(time.time()) if request.query.get('refresh') == '1' else ""
+    rng, day_key = _daily_rng(refresh_salt)
+    weekday_label = datetime.date.today().strftime('%A').upper()
 
+    taste = db.get_taste_profile(history_limit=80)
+    recent_tracks = taste.get("recentTracks", [])
+    liked_tracks = taste.get("likedTracks", [])
+    ranked_tracks = taste.get("rankedTracks", [])
+    top_artists = taste.get("topArtists", [])
+
+    # Trending pool (daily-rotated live hits + fallback default)
+    if HOME_CACHE["trending"] and HOME_CACHE["day_key"] == day_key and now < HOME_CACHE["expires"]:
+        trending_pool = list(HOME_CACHE["trending"])
+    else:
+        trending_pool = [{**t, "isLiked": db.is_liked(t["videoId"])} for t in DEFAULT_TRENDING]
+        if now >= HOME_CACHE["expires"] or HOME_CACHE["day_key"] != day_key:
+            HOME_CACHE["expires"] = now + 300
+            seed_vid = recent_tracks[0]["videoId"] if recent_tracks else None
+            top_a = top_artists[0]["name"] if top_artists else None
+            threading.Thread(target=_warm_home_caches_async, args=(day_key, seed_vid, top_a), daemon=True).start()
+
+    # Rotate trending subtly by day seed (keep #1-#3 recognizable or fresh on refresh=1)
+    trending_tracks = list(trending_pool)
+    if len(trending_tracks) > 6:
+        offset = rng.randrange(0, min(6, len(trending_tracks)))
+        trending_tracks = trending_tracks[offset:] + trending_tracks[:offset]
+
+    # Hero Daily Spotlight: prefer user's real liked/recent top tracks, rotated daily
+    hero_candidates = (ranked_tracks[:10] or liked_tracks[:8] or recent_tracks[:8] or trending_tracks[:8])
+    hero_track = rng.choice(hero_candidates) if hero_candidates else trending_tracks[0]
+    hero_is_personal = bool(ranked_tracks or liked_tracks or recent_tracks)
+    hero = {
+        "badge": f"{weekday_label} · {'ON REPEAT' if hero_is_personal else 'DAILY PICK'}",
+        "title": hero_track.get("title", "After Hours"),
+        "artist": hero_track.get("artist", "etsuko"),
+        "reason": (
+            f"Picked from your recent rotation · {len(liked_tracks)} liked"
+            if hero_is_personal
+            else "Today's featured track on etsuko music"
+        ),
+        "track": hero_track,
+    }
+
+    # Jump Back In: deduplicated real recent + liked tracks with real album artwork
+    jump_seen = set()
+    jump_back_in = []
+    for t in (recent_tracks[:8] + liked_tracks[:8] + trending_tracks[:8]):
+        vid = t.get("videoId")
+        if not vid or vid in jump_seen:
+            continue
+        jump_seen.add(vid)
+        jump_back_in.append(t)
+        if len(jump_back_in) >= 6:
+            break
+
+    # Personalized Daily Mixes (4 tonal editorial cards backed by playable tracklists)
+    daily_mixes = []
+    primary_artist = top_artists[0]["name"] if top_artists else None
+    secondary_artist = top_artists[1]["name"] if len(top_artists) > 1 else None
+
+    if primary_artist:
+        ak = f"{day_key}:{primary_artist.lower()}"
+        mix1_tracks = list(HOME_CACHE["artist_mix"].get(ak) or [])
+        if not mix1_tracks:
+            mix1_tracks = [t for t in (ranked_tracks + liked_tracks + recent_tracks) if primary_artist.lower() in (t.get("artist", "") + " " + t.get("title", "")).lower()]
+        if len(mix1_tracks) < 4:
+            mix1_tracks = (mix1_tracks + trending_tracks[:8])[:12]
+        daily_mixes.append({
+            "id": "mix-artist",
+            "kicker": "DAILY MIX 01",
+            "title": primary_artist,
+            "subtitle": f"Built around {primary_artist} & similar cuts",
+            "cover": mix1_tracks[0].get("thumbnail") if mix1_tracks else hero_track.get("thumbnail"),
+            "tone": "slate",
+            "tracks": mix1_tracks[:12],
+        })
+
+    if liked_tracks:
+        liked_shuffled = list(liked_tracks)
+        rng.shuffle(liked_shuffled)
+        daily_mixes.append({
+            "id": "mix-liked",
+            "kicker": "YOUR VAULT",
+            "title": "Liked Rotation",
+            "subtitle": f"{len(liked_tracks)} favorites shuffled for today",
+            "cover": liked_shuffled[0].get("thumbnail"),
+            "tone": "graphite",
+            "tracks": liked_shuffled[:16],
+        })
+
+    if recent_tracks:
+        rec_shuffled = list(recent_tracks)
+        rng.shuffle(rec_shuffled)
+        daily_mixes.append({
+            "id": "mix-repeat",
+            "kicker": "ON REPEAT",
+            "title": secondary_artist or "Heavy Rotation",
+            "subtitle": "Songs you keep coming back to",
+            "cover": rec_shuffled[0].get("thumbnail"),
+            "tone": "umber",
+            "tracks": rec_shuffled[:14],
+        })
+
+    discovery_pool = [t for t in trending_tracks if t.get("videoId") not in {x.get("videoId") for x in liked_tracks}]
+    if not discovery_pool:
+        discovery_pool = list(trending_tracks)
+    rng.shuffle(discovery_pool)
+    daily_mixes.append({
+        "id": "mix-discover",
+        "kicker": "DAILY DISCOVERY",
+        "title": "Fresh Finds",
+        "subtitle": f"{weekday_label.title()} rotation outside your regulars",
+        "cover": discovery_pool[0].get("thumbnail") if discovery_pool else hero_track.get("thumbnail"),
+        "tone": "zinc",
+        "tracks": discovery_pool[:14],
+    })
+
+    # Fill up to 4 cards if user is brand new
+    while len(daily_mixes) < 4:
+        alt = list(DEFAULT_TRENDING)
+        rng.shuffle(alt)
+        idx = len(daily_mixes) + 1
+        daily_mixes.append({
+            "id": f"mix-cold-{idx}",
+            "kicker": f"DAILY MIX 0{idx}",
+            "title": ["After Hours", "Global Pulse", "Midnight Drive", "Pure Focus"][idx - 1],
+            "subtitle": "Curated daily starter mix",
+            "cover": alt[0]["thumbnail"],
+            "tone": ["slate", "graphite", "umber", "zinc"][idx - 1],
+            "tracks": alt[:12],
+        })
+
+    # Because You Listened To [Seed]
+    because_seed = (recent_tracks[0] if recent_tracks else (liked_tracks[0] if liked_tracks else None))
+    because_tracks = []
+    if because_seed:
+        because_tracks = _fetch_related_cached(because_seed["videoId"], day_key)
+        if not because_tracks:
+            # Instant local cache fallback + background warm
+            threading.Thread(
+                target=_warm_home_caches_async,
+                args=(day_key, because_seed["videoId"], primary_artist),
+                daemon=True,
+            ).start()
+            because_tracks = [t for t in (liked_tracks + trending_tracks) if t.get("videoId") != because_seed["videoId"]][:12]
+
+    # Featured Artists: real top artists first, then curated global artists
+    default_artists = [
+        {"name": "The Weeknd", "role": "R&B & Synthwave", "query": "The Weeknd", "img": "https://yt3.googleusercontent.com/R_cjQK3wwLPEzri1jerx-79zgzGocoKvwGU3NMONaTsaMM0Idd641pfB8r5jgfpn6I8JAoFtf9RBIcI=w544-h544-l90-rj"},
+        {"name": "Sabrina Carpenter", "role": "Pop", "query": "Sabrina Carpenter", "img": "https://yt3.googleusercontent.com/bTWlZSenrOAYgH4r6NAzyDraWQR_wLl3OuRexJ_8h3NZUVHEilRSzUmKNa9YMOFSVcF0YtOuzKdXrt2UHg=w544-h544-l90-rj"},
+        {"name": "Billie Eilish", "role": "Alternative", "query": "Billie Eilish", "img": "https://yt3.googleusercontent.com/mXJjWX4E6Gpr03CUYl18PdVXlczmoL2Tm-LEBGafIr_8smlHnl8AHniJu0_7Y80e-aeloJxcryQQx0ZJ=w544-h544-l90-rj"},
+        {"name": "Kendrick Lamar", "role": "Hip-Hop", "query": "Kendrick Lamar", "img": "https://yt3.googleusercontent.com/8qk3C_zpd2FXHVN8BpMBFL6h9J5BlKlbcKOlvDMvIgBWBsAblDoTjU98RGbFH9DxtnN1X5zRzc9sSvWr=w544-h544-l90-rj"},
+        {"name": "Eminem", "role": "Rap", "query": "Eminem", "img": "https://yt3.googleusercontent.com/Xx3dX1EJDirqwpfQL05uAgmKGYpzTcFDXjjHqjNpIhgY5MWTJRLSlOjaYVtup2Ku6gBYEqXoxw5aGKC3=w544-h544-l90-rj"},
+        {"name": "SZA", "role": "Contemporary R&B", "query": "SZA", "img": "https://yt3.googleusercontent.com/tw5VGXEsehs9OpwnpbubqGp_3Pq9so7QShdyJSlCpXeI2mLRvqRqLNbA7EC4zcNWrFE0_lj9HxpZ23v6=w544-h544-l90-rj"},
+        {"name": "Drake", "role": "Hip-Hop", "query": "Drake", "img": "https://yt3.googleusercontent.com/9Oe4acEXgmAlCKgcgI6JlSXi2Tj30u6anzvfGBrunGO-fLhBTgzy-ei1ugPJpZDD5ArKFod9H4RTA5g0=w544-h544-l90-rj"},
+        {"name": "Travis Scott", "role": "Trap", "query": "Travis Scott", "img": "https://yt3.googleusercontent.com/eBvJuWpjg0Mx8DBa5WIhCzEopXyMnxkjWSU895BDGjTpNeqrliLrv3zGqNNuCUoXL1EkEAr5VQ3cx2pW=w544-h544-l90-rj"},
+    ]
+    featured_artists = []
+    seen_a = set()
+    for a in top_artists[:5]:
+        key = a["name"].lower()
+        if key in seen_a:
+            continue
+        seen_a.add(key)
+        featured_artists.append({
+            "name": a["name"],
+            "role": "In Your Rotation",
+            "query": f"{a['name']} songs",
+            "img": a.get("thumbnail") or "assets/default_cover.png",
+        })
+    for a in default_artists:
+        if len(featured_artists) >= 8:
+            break
+        key = a["name"].lower()
+        if key in seen_a:
+            continue
+        seen_a.add(key)
+        featured_artists.append(a)
+
+    # Apple Music Tonal Editorial Genre Tiles (zero pitch-black / cyberpunk JPGs)
     categories = [
-        {"id": "pop", "name": "Pop Hits", "query": "Pop Hits", "color": "#a855f7", "colorEnd": "#581c87", "image": "assets/genres/pop.jpg", "sub": "Global Chart Toppers"},
-        {"id": "hiphop", "name": "Hip-Hop & Rap", "query": "Hip Hop Hits", "color": "#d97706", "colorEnd": "#78350f", "image": "assets/genres/hiphop.jpg", "sub": "Beats, Bars & Traps"},
-        {"id": "lofi", "name": "Lo-Fi Beats", "query": "Lo-Fi Chill Beats", "color": "#0ea5e9", "colorEnd": "#0c4a6e", "image": "assets/genres/lofi.jpg", "sub": "Deep Chill & Study"},
-        {"id": "rock", "name": "Rock Classics", "query": "Rock Classics", "color": "#ef4444", "colorEnd": "#7f1d1d", "image": "assets/genres/rock.jpg", "sub": "Riffs & Heavy Anthems"},
-        {"id": "electronic", "name": "EDM & Dance", "query": "EDM Dance Hits", "color": "#06b6d4", "colorEnd": "#164e63", "image": "assets/genres/edm.jpg", "sub": "Club Drops & Synths"},
-        {"id": "anime", "name": "Anime & J-Pop", "query": "Anime Openings", "color": "#f43f5e", "colorEnd": "#881337", "image": "assets/genres/anime.jpg", "sub": "OSTs & J-Rock Energy"},
-        {"id": "gaming", "name": "Gaming Soundtrack", "query": "Gaming Soundtrack", "color": "#8b5cf6", "colorEnd": "#3b0764", "image": "assets/genres/gaming.jpg", "sub": "Cyberpunk & Epic Scores"},
-        {"id": "rnb", "name": "R&B / Soul", "query": "R&B Soul", "color": "#f97316", "colorEnd": "#7c2d12", "image": "assets/genres/rnb.jpg", "sub": "Smooth Night Grooves"}
+        {"id": "pop", "name": "Pop", "query": "Pop Hits", "sub": "Global Charts", "tone": "graphite", "motif": "disc"},
+        {"id": "hiphop", "name": "Hip-Hop & Rap", "query": "Hip Hop Hits", "sub": "Bars & Beats", "tone": "slate", "motif": "bars"},
+        {"id": "hindi", "name": "Desi & Indie", "query": "Hindi Indie Atif Aslam Arijit Singh", "sub": "Soul & Unplugged", "tone": "umber", "motif": "arc"},
+        {"id": "lofi", "name": "Lo-Fi", "query": "Lo-Fi Chill Beats", "sub": "Chill & Study", "tone": "ash", "motif": "wave"},
+        {"id": "rock", "name": "Rock", "query": "Rock Classics", "sub": "Classics & Anthems", "tone": "iron", "motif": "pulse"},
+        {"id": "electronic", "name": "Electronic", "query": "EDM Dance Hits", "sub": "Synths & Club", "tone": "indigo-muted", "motif": "grid"},
+        {"id": "anime", "name": "Anime & J-Pop", "query": "Anime Openings", "sub": "OSTs & J-Rock", "tone": "plum-muted", "motif": "ring"},
+        {"id": "rnb", "name": "R&B & Soul", "query": "R&B Soul", "sub": "Late Night Grooves", "tone": "bronze-muted", "motif": "crescent"},
     ]
 
     return {
-        "trending": trending_tracks,
-        "categories": categories
+        "dayKey": day_key,
+        "hero": hero,
+        "jumpBackIn": jump_back_in,
+        "dailyMixes": daily_mixes[:4],
+        "becauseYouListened": (
+            {"seed": because_seed, "tracks": because_tracks[:12]}
+            if because_seed and because_tracks else None
+        ),
+        "trending": trending_tracks[:16],
+        "featuredArtists": featured_artists[:8],
+        "categories": categories,
+    }
+
+@app.route('/api/health', method=['GET'])
+def health_check():
+    import yt_dlp
+    return {
+        "status": "ok",
+        "version": APP_VERSION,
+        "yt_dlp": yt_dlp.version.__version__,
+        "js_runtimes": list(_detect_js_runtimes().keys()),
+        "cache_size": len(STREAM_CACHE),
     }
 
 @app.route('/api/stream_url/<video_id>', method=['GET'])
 def get_stream_url(video_id):
-    url = resolve_audio_stream(video_id)
-    if url:
-        return {"url": url, "proxyUrl": f"/api/proxy_stream/{video_id}"}
+    info = resolve_audio_stream_info(video_id)
+    if info:
+        return {"url": info['url'], "ext": info['ext'], "tier": info.get('tier'), "proxyUrl": f"/api/proxy_stream/{video_id}"}
     return HTTPResponse(status=404, body=json.dumps({"error": "Audio stream not found"}))
 
-@app.route('/api/proxy_stream/<video_id>', method=['GET'])
+def _ffmpeg_pipe_stream(hls_url, headers_dict):
+    import shutil, subprocess
+    ffmpeg_bin = shutil.which('ffmpeg')
+    if not ffmpeg_bin:
+        return None
+    hdr_lines = "".join(f"{k}: {v}\r\n" for k, v in (headers_dict or {}).items() if k.lower() in ('user-agent', 'referer', 'origin', 'accept-language'))
+    cmd = [ffmpeg_bin, '-loglevel', 'error']
+    if hdr_lines:
+        cmd += ['-headers', hdr_lines]
+    cmd += ['-i', hls_url, '-vn', '-acodec', 'libmp3lame', '-b:a', '192k', '-f', 'mp3', 'pipe:1']
+    try:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
+    except Exception:
+        return None
+
+    def gen():
+        try:
+            while True:
+                chunk = proc.stdout.read(32 * 1024)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+
+    return HTTPResponse(
+        status=200,
+        body=gen(),
+        headers={
+            'Content-Type': 'audio/mpeg',
+            'Access-Control-Allow-Origin': '*',
+            'Cache-Control': 'no-cache',
+        },
+    )
+
+@app.route('/api/proxy_stream/<video_id>', method=['GET', 'OPTIONS'])
 def proxy_audio_stream(video_id):
-    # Instant offline serving if track was downloaded locally
+    if request.method == 'OPTIONS':
+        return {}
+
     local_file = os.path.join(DOWNLOADS_DIR, f"{video_id}.m4a")
     if os.path.exists(local_file) and os.path.getsize(local_file) > 10000:
         return static_file(f"{video_id}.m4a", root=DOWNLOADS_DIR, mimetype="audio/mp4")
 
-    stream_url = resolve_audio_stream(video_id)
-    if not stream_url:
-        return HTTPResponse(status=404, body="Stream not found")
-    
+    force_refresh = request.query.get('retry') == '1'
     range_header = request.headers.get('Range')
-    req_headers = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': '*/*',
-        'Connection': 'keep-alive',
-    }
-    if range_header:
-        req_headers['Range'] = range_header
+    excluded_tiers = set()
+    excluded_formats = set()
 
-    try:
-        upstream = requests.get(stream_url, headers=req_headers, stream=True, timeout=(5, 12))
-        if upstream.status_code >= 400:
-            print(f"[Etsuko] Stream error ({upstream.status_code}) for {video_id}, re-resolving fresh stream...")
-            stream_url = resolve_audio_stream(video_id, force=True)
-            if not stream_url:
-                return HTTPResponse(status=404, body="Stream not found")
-            upstream = requests.get(stream_url, headers=req_headers, stream=True, timeout=(5, 12))
+    def open_upstream(info_obj):
+        hdrs = dict(info_obj.get('headers') or {})
+        hdrs.setdefault('User-Agent', DEFAULT_STREAM_UA)
+        hdrs.setdefault('Accept', '*/*')
+        if range_header:
+            hdrs['Range'] = range_header
+        return requests.get(info_obj['url'], headers=hdrs, stream=True, timeout=(6, 15))
 
-        content_type = upstream.headers.get('Content-Type', 'audio/webm')
-        content_range = upstream.headers.get('Content-Range')
-        content_length = upstream.headers.get('Content-Length')
-        accept_ranges = upstream.headers.get('Accept-Ranges', 'bytes')
+    # Up to 3 distinct tier/format attempts to beat HTTP 403 / expired edges
+    for attempt in range(3):
+        stream_info = resolve_audio_stream_info(
+            video_id,
+            force=(force_refresh or attempt > 0),
+            exclude_tiers=excluded_tiers,
+            exclude_format_ids=excluded_formats,
+        )
+        if not stream_info:
+            break
 
-        headers = {
-            'Content-Type': content_type,
-            'Accept-Ranges': accept_ranges,
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Headers': 'Range',
-            'Cache-Control': 'no-cache'
-        }
-        if content_range:
-            headers['Content-Range'] = content_range
-        if content_length:
-            headers['Content-Length'] = content_length
+        try:
+            upstream = open_upstream(stream_info)
+            if upstream.status_code < 400:
+                content_type = _infer_audio_mime(stream_info.get('ext'), upstream.headers.get('Content-Type'))
+                content_range = upstream.headers.get('Content-Range')
+                content_length = upstream.headers.get('Content-Length')
+                accept_ranges = upstream.headers.get('Accept-Ranges', 'bytes')
 
-        def body_generator():
+                headers = {
+                    'Content-Type': content_type,
+                    'Accept-Ranges': accept_ranges,
+                    'Access-Control-Allow-Origin': '*',
+                    'Access-Control-Allow-Headers': 'Range',
+                    'Cache-Control': 'no-cache',
+                    'X-Etsuko-Tier': stream_info.get('tier', ''),
+                    'X-Etsuko-Format': str(stream_info.get('formatId', '')),
+                }
+                if content_range:
+                    headers['Content-Range'] = content_range
+                if content_length:
+                    headers['Content-Length'] = content_length
+
+                def body_generator(resp_obj=upstream):
+                    try:
+                        for chunk in resp_obj.iter_content(chunk_size=64 * 1024):
+                            if chunk:
+                                yield chunk
+                    except Exception:
+                        pass
+                    finally:
+                        try:
+                            resp_obj.close()
+                        except Exception:
+                            pass
+
+                return HTTPResponse(status=upstream.status_code, body=body_generator(), headers=headers)
+
+            status_code = upstream.status_code
             try:
-                for chunk in upstream.iter_content(chunk_size=64 * 1024):
-                    if chunk:
-                        yield chunk
-            except Exception as e:
-                # Client closed stream or socket dropped
+                upstream.close()
+            except Exception:
                 pass
-            finally:
-                try:
-                    upstream.close()
-                except Exception:
-                    pass
+            print(f"[Etsuko] Stream HTTP {status_code} for {video_id} (tier={stream_info.get('tier')}, fmt={stream_info.get('formatId')}), rotating...")
+            STREAM_CACHE.pop(video_id, None)
+            if attempt == 0 and stream_info.get('formatId'):
+                # First rotation: try alternate format or client tier
+                excluded_formats.add(str(stream_info.get('formatId')))
+            if attempt >= 1 and stream_info.get('tier'):
+                excluded_tiers.add(stream_info.get('tier'))
+        except Exception as e:
+            print(f"[Etsuko] Proxy attempt {attempt+1} error for {video_id}: {e}")
+            STREAM_CACHE.pop(video_id, None)
+            if stream_info.get('tier'):
+                excluded_tiers.add(stream_info.get('tier'))
 
-        return HTTPResponse(status=upstream.status_code, body=body_generator(), headers=headers)
-    except Exception as e:
-        print(f"[Etsuko] Stream proxy exception: {e}")
-        return HTTPResponse(status=500, body=f"Stream proxy error: {e}")
+    # Final fallback: HLS m3u8 piped via local ffmpeg if installed
+    hls_info = resolve_audio_stream_info(video_id, force=True, allow_hls=True)
+    if hls_info and 'm3u8' in (hls_info.get('protocol') or ''):
+        piped = _ffmpeg_pipe_stream(hls_info['url'], hls_info.get('headers'))
+        if piped is not None:
+            print(f"[Etsuko] Serving {video_id} via ffmpeg HLS fallback")
+            return piped
+
+    return HTTPResponse(status=502, body="Unable to stream track after fallback rotation")
 
 @app.route('/api/album/<browse_id>', method=['GET'])
 def get_album_details(browse_id):
@@ -537,9 +987,10 @@ def get_lyrics(video_id):
         except Exception:
             pass
 
-    # 2. Try YouTube Music lyrics
-    try:
-        if ytmusic:
+    # 2. Try YouTube Music lyrics (only when video_id looks like a real 11-char YouTube ID)
+    import re
+    if ytmusic and video_id and re.match(r'^[A-Za-z0-9_-]{11}$', str(video_id)):
+        try:
             watch_data = ytmusic.get_watch_playlist(videoId=video_id)
             lyrics_browse_id = watch_data.get('lyrics')
             if lyrics_browse_id:
@@ -550,8 +1001,8 @@ def get_lyrics(video_id):
                         "plain": lyrics_data.get('lyrics'),
                         "source": "YouTube Music"
                     }
-    except Exception as e:
-        print(f"[Etsuko] Lyrics error: {e}")
+        except Exception as e:
+            print(f"[Etsuko] Lyrics notice ({video_id}): {e}")
 
     return {"synced": None, "plain": "No lyrics found for this track.", "source": "None"}
 
@@ -812,7 +1263,7 @@ def handle_history():
         track = request.json
         db.record_history(track)
         return {"success": True}
-    return {"history": db.get_history()}
+    return {"history": db.get_recent_unique(limit=60)}
 
 @app.route('/api/version', method=['GET'])
 def get_version():

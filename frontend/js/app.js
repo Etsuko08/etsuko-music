@@ -52,12 +52,32 @@ class EtsukoApp {
   initDOM() {
     this.viewHome = document.getElementById('view-home');
     this.viewSearch = document.getElementById('view-search');
+    this.viewRecent = document.getElementById('view-recent');
     this.viewPlaylist = document.getElementById('view-playlist');
-    this.viewLyrics = document.getElementById('view-lyrics');
 
     this.navItems = document.querySelectorAll('.nav-item');
-    this.navBack = document.getElementById('nav-btn-back');
-    this.navForward = document.getElementById('nav-btn-forward');
+    this.sidebarNav = document.getElementById('sidebar-nav');
+    this.sidebarNavIndicator = document.getElementById('sidebar-nav-indicator');
+    this.recentTracksList = document.getElementById('recent-tracks-list');
+    this.recentHeaderMeta = document.getElementById('recent-header-meta');
+    this.btnRecentPlayall = document.getElementById('btn-recent-playall');
+    this.recentTracks = [];
+
+    // Personalized Editorial Home refs
+    this.heroBgArt = document.getElementById('hero-bg-art');
+    this.heroBadge = document.getElementById('hero-badge');
+    this.heroArtist = document.getElementById('hero-artist');
+    this.heroCoverImg = document.getElementById('hero-cover-img');
+    this.heroCoverClick = document.getElementById('hero-cover-click');
+    this.btnRefreshHome = document.getElementById('btn-refresh-home');
+    this.btnJumpSeeAll = document.getElementById('btn-jump-see-all');
+    this.jumpBackInGrid = document.getElementById('jump-back-in-grid');
+    this.dailyMixesGrid = document.getElementById('daily-mixes-grid');
+    this.becauseSection = document.getElementById('because-section');
+    this.becauseTitle = document.getElementById('because-title');
+    this.becauseCards = document.getElementById('because-cards');
+    this.homeHeroTrack = null;
+    this.homeDailyMixes = [];
 
     this.greetingText = document.getElementById('greeting-text');
     this.greetingSubtext = document.getElementById('greeting-subtext');
@@ -204,13 +224,13 @@ class EtsukoApp {
         if (fill) fill.style.width = `${pct.toFixed(1)}%`;
 
         if (progress < 0.35) {
-          setStatus('INITIALIZING AUDIO MATRIX...');
+          setStatus('Loading library');
         } else if (progress < 0.70) {
-          setStatus('INDEXING AUDIO VAULT...');
+          setStatus('Syncing playlists');
         } else if (progress < 0.95) {
-          setStatus('CALIBRATING FREQUENCIES...');
+          setStatus('Preparing audio');
         } else {
-          setStatus('SYSTEM READY');
+          setStatus('Ready');
         }
 
         if (progress < 1) {
@@ -219,7 +239,8 @@ class EtsukoApp {
           // Timeline complete (1.6s elapsed): ensure background data ready then fade out
           loadPromise.finally(() => {
             if (fill) fill.style.width = '100%';
-            setStatus('SYSTEM READY');
+            setStatus('Ready');
+            requestAnimationFrame(() => this.syncSidebarNavIndicator(false));
             setTimeout(() => {
               if (this.splashScreen) {
                 this.splashScreen.classList.add('fade-out');
@@ -490,27 +511,61 @@ class EtsukoApp {
     // Hero Quick Actions
     if (this.btnQuickFlow) {
       this.btnQuickFlow.addEventListener('click', () => {
-        if (this.homeTrending && this.homeTrending.length > 0) {
+        if (this.homeHeroTrack && window.player) {
+          window.player.playTrack(this.homeHeroTrack, this.homeTrending);
+        } else if (this.homeTrending && this.homeTrending.length > 0) {
           window.player.playTrack(this.homeTrending[0], this.homeTrending);
-          window.showToast?.(`Streaming #1 Hit: ${this.homeTrending[0].title}`);
         } else {
           this.performSearch('Top 50 Global Hits');
         }
       });
     }
 
-    if (this.btnSurpriseMe) {
-      this.btnSurpriseMe.addEventListener('click', () => {
-        if (this.homeTrending && this.homeTrending.length > 0) {
-          const randIdx = Math.floor(Math.random() * this.homeTrending.length);
-          const track = this.homeTrending[randIdx];
-          window.player.playTrack(track, this.homeTrending);
-          window.showToast?.(`Surprise Banger: ${track.title}`);
-        } else {
-          this.performSearch('Phonk Cyberpunk Banger');
+    if (this.heroCoverClick) {
+      this.heroCoverClick.addEventListener('click', () => {
+        if (this.homeHeroTrack && window.player) {
+          window.player.playTrack(this.homeHeroTrack, this.homeTrending);
         }
       });
     }
+
+    if (this.btnRefreshHome) {
+      this.btnRefreshHome.addEventListener('click', () => {
+        this.btnRefreshHome.classList.remove('spinning');
+        void this.btnRefreshHome.offsetWidth;
+        this.btnRefreshHome.classList.add('spinning');
+        this.loadHomeFeed(true);
+      });
+    }
+
+    if (this.btnJumpSeeAll) {
+      this.btnJumpSeeAll.addEventListener('click', () => this.navigateTo('recent'));
+    }
+
+    if (this.btnSurpriseMe) {
+      this.btnSurpriseMe.addEventListener('click', () => {
+        const pool = (this.homeDailyMixes && this.homeDailyMixes.length > 0)
+          ? this.homeDailyMixes[Math.floor(Math.random() * this.homeDailyMixes.length)].tracks
+          : this.homeTrending;
+        if (pool && pool.length > 0 && window.player) {
+          const track = pool[Math.floor(Math.random() * pool.length)];
+          window.player.playTrack(track, pool);
+          window.showToast?.(`Playing ${track.title}`);
+        } else {
+          this.performSearch('Top 50 Global Hits');
+        }
+      });
+    }
+
+    if (this.btnRecentPlayall) {
+      this.btnRecentPlayall.addEventListener('click', () => {
+        if (this.recentTracks && this.recentTracks.length > 0 && window.player) {
+          window.player.playTrack(this.recentTracks[0], this.recentTracks);
+        }
+      });
+    }
+
+    window.addEventListener('resize', () => this.syncSidebarNavIndicator(false), { passive: true });
 
     // Custom App Events
     window.addEventListener('etsuko:track-started', () => {
@@ -535,7 +590,7 @@ class EtsukoApp {
           likeBtn.classList.toggle('liked', !!isLiked);
           likeBtn.title = isLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs';
           const svg = likeBtn.querySelector('svg');
-          if (svg) svg.setAttribute('fill', isLiked ? '#ec4899' : 'none');
+          if (svg) svg.setAttribute('fill', isLiked ? '#ffffff' : 'none');
         }
       });
 
@@ -544,7 +599,7 @@ class EtsukoApp {
         if (queueLike && window.player.currentTrack && window.player.currentTrack.videoId === videoId) {
           queueLike.classList.toggle('liked', !!isLiked);
           const svg = queueLike.querySelector('svg');
-          if (svg) svg.setAttribute('fill', isLiked ? '#ec4899' : 'none');
+          if (svg) svg.setAttribute('fill', isLiked ? '#ffffff' : 'none');
         }
       }
 
@@ -612,8 +667,8 @@ class EtsukoApp {
       if (data.updateAvailable) {
         this.latestUpdateData = data;
         if (this.updateBanner) {
-          if (this.updateTitle) this.updateTitle.textContent = `UPDATE DETECTED // v${data.latestVersion}`;
-          if (this.updateDesc) this.updateDesc.textContent = data.changelog || `Version ${data.latestVersion} is ready to install!`;
+          if (this.updateTitle) this.updateTitle.textContent = `Update available · v${data.latestVersion}`;
+          if (this.updateDesc) this.updateDesc.textContent = data.changelog || `Version ${data.latestVersion} is ready to install.`;
           this.updateBanner.style.display = 'flex';
         }
         if (manual && window.showToast) window.showToast(`Update v${data.latestVersion} available!`);
@@ -635,8 +690,8 @@ class EtsukoApp {
     // Open Progress Modal
     if (this.modalUpdateProgress) {
       this.modalUpdateProgress.style.display = 'flex';
-      if (this.updateModalTitle) this.updateModalTitle.textContent = `DOWNLOADING UPDATE // v${this.latestUpdateData.latestVersion || '69.5'}`;
-      if (this.updateModalStatus) this.updateModalStatus.textContent = 'Connecting to download cluster...';
+      if (this.updateModalTitle) this.updateModalTitle.textContent = `Downloading v${this.latestUpdateData.latestVersion || '69.5'}`;
+      if (this.updateModalStatus) this.updateModalStatus.textContent = 'Connecting...';
       if (this.updateProgressFill) this.updateProgressFill.style.width = '0%';
       if (this.updateStatPercent) this.updateStatPercent.textContent = '0.0%';
       if (this.updateStatSize) this.updateStatSize.textContent = '0.0 / 24.2 MB';
@@ -759,6 +814,55 @@ class EtsukoApp {
     }
   }
 
+  syncSidebarNavIndicator(animate = true) {
+    if (!this.sidebarNav || !this.sidebarNavIndicator) return;
+    const active = this.sidebarNav.querySelector('.nav-item.active');
+    if (!active) {
+      this.sidebarNavIndicator.style.opacity = '0';
+      return;
+    }
+    this.sidebarNavIndicator.style.opacity = '1';
+    const y = active.offsetTop - 4;
+    if (!animate) {
+      this.sidebarNavIndicator.style.transition = 'none';
+    } else {
+      this.sidebarNavIndicator.style.transition = '';
+    }
+    this.sidebarNavIndicator.style.height = `${active.offsetHeight}px`;
+    this.sidebarNavIndicator.style.transform = `translate3d(0, ${y}px, 0)`;
+    if (animate) {
+      this.sidebarNavIndicator.classList.remove('jelly');
+      void this.sidebarNavIndicator.offsetWidth;
+      this.sidebarNavIndicator.classList.add('jelly');
+    } else {
+      void this.sidebarNavIndicator.offsetWidth;
+      this.sidebarNavIndicator.style.transition = '';
+    }
+  }
+
+  async loadRecentHistory() {
+    if (!this.recentTracksList) return;
+    try {
+      const res = await fetch('/api/library/history');
+      const data = await res.json();
+      const tracks = data.history || [];
+      this.recentTracks = tracks;
+      if (this.recentHeaderMeta) {
+        this.recentHeaderMeta.textContent = `${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'}`;
+      }
+      this.recentTracksList.innerHTML = '';
+      if (tracks.length === 0) {
+        this.recentTracksList.innerHTML = '<div style="color:var(--text-muted); font-size:13.5px; padding:32px 12px;">Play any track to build your listening history.</div>';
+        return;
+      }
+      tracks.forEach((t, idx) => {
+        this.recentTracksList.appendChild(this.createTrackRow(t, idx + 1, false, null, tracks));
+      });
+    } catch (e) {
+      console.error('[Etsuko] History load failed:', e);
+    }
+  }
+
   // --- Navigation ---
   navigateTo(view, addToHistory = true) {
     this.currentView = view;
@@ -771,6 +875,7 @@ class EtsukoApp {
 
     const navMatch = document.querySelector(`.nav-item[data-view="${view}"]`);
     if (navMatch) navMatch.classList.add('active');
+    this.syncSidebarNavIndicator(true);
 
     const target = document.getElementById(`view-${view}`);
     if (target) {
@@ -778,7 +883,9 @@ class EtsukoApp {
       target.style.display = 'block';
     }
 
-    if (view === 'search') {
+    if (view === 'recent') {
+      this.loadRecentHistory();
+    } else if (view === 'search') {
       const q = (this.searchMainInput ? this.searchMainInput.value : this.searchInput.value).trim();
       if (!q && this.searchTracksList.children.length === 0) {
         this.performSearch('Top 50 Global Hits');
@@ -806,201 +913,199 @@ class EtsukoApp {
     }
   }
 
-  // --- Home Feed ---
-  async loadHomeFeed() {
+  // --- Personalized Daily Editorial Home Feed ---
+  getGenreMotifSvg(motif) {
+    const map = {
+      disc: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="50" cy="50" r="40"/><circle cx="50" cy="50" r="26"/><circle cx="50" cy="50" r="10"/></svg>`,
+      bars: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><line x1="18" y1="74" x2="18" y2="42"/><line x1="39" y1="74" x2="39" y2="20"/><line x1="60" y1="74" x2="60" y2="34"/><line x1="81" y1="74" x2="81" y2="14"/></svg>`,
+      arc: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M12 80c0-32 24-56 56-56"/><path d="M28 80c0-22 18-40 40-40"/><path d="M44 80c0-14 10-24 24-24"/></svg>`,
+      wave: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 50c12-22 24 22 36 0s24 22 36 0 12 10 16 0"/><path d="M8 66c12-16 24 16 36 0s24 16 36 0 12 8 16 0" opacity="0.55"/></svg>`,
+      pulse: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><polyline points="6 56 26 56 36 22 50 78 62 40 72 56 94 56"/></svg>`,
+      grid: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="14" y="14" width="28" height="28" rx="6"/><rect x="58" y="14" width="28" height="28" rx="6"/><rect x="14" y="58" width="28" height="28" rx="6"/><rect x="58" y="58" width="28" height="28" rx="6"/></svg>`,
+      ring: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.6"><ellipse cx="50" cy="50" rx="40" ry="18" transform="rotate(-24 50 50)"/><ellipse cx="50" cy="50" rx="40" ry="18" transform="rotate(24 50 50)"/></svg>`,
+      crescent: `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3"><path d="M68 18a34 34 0 1 0 14 60A28 28 0 1 1 68 18Z"/></svg>`,
+    };
+    return map[motif] || map.disc;
+  }
+
+  renderEditorialCard(track, listContext, rank = null) {
+    const isYt = track.thumbnail && (track.thumbnail.includes('i.ytimg.com') || track.thumbnail.includes('hqdefault'));
+    const card = document.createElement('div');
+    card.className = 'music-card';
+    card.innerHTML = `
+      <div class="card-img-wrapper">
+        ${rank ? `<span class="card-rank-badge">#${rank}</span>` : ''}
+        <img src="${track.thumbnail || 'assets/default_cover.png'}" alt="${track.title}" class="${isYt ? 'yt-video-thumb' : ''}" onerror="window.handleTrackImgError(this, '${track.videoId}')" onload="if(window.player&&window.player.fitCoverImage)window.player.fitCoverImage(this, '${track.videoId}');" loading="lazy">
+        <button class="card-play-btn" title="Play" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+        </button>
+      </div>
+      <div class="card-title">${track.title}</div>
+      <div class="card-desc">${track.artist}</div>
+    `;
+    card.addEventListener('click', () => {
+      window.player.playTrack(track, listContext);
+    });
+    return card;
+  }
+
+  async loadHomeFeed(forceRefresh = false) {
     try {
-      const res = await fetch('/api/home');
+      const url = forceRefresh ? `/api/home?refresh=1&_t=${Date.now()}` : '/api/home';
+      const res = await fetch(url);
       const data = await res.json();
 
       this.homeTrending = data.trending || [];
+      this.homeDailyMixes = data.dailyMixes || [];
 
-      // Render Quick Vibes Matrix
-      this.renderQuickVibes();
+      // 1. Hero Daily Spotlight
+      const hero = data.hero;
+      if (hero && hero.track) {
+        this.homeHeroTrack = hero.track;
+        const cover = hero.track.thumbnail || 'assets/default_cover.png';
+        if (this.heroBadge) this.heroBadge.textContent = hero.badge || 'TODAY · DAILY PICK';
+        if (this.greetingText) this.greetingText.textContent = hero.title || 'After Hours';
+        if (this.heroArtist) this.heroArtist.textContent = hero.artist || 'etsuko';
+        if (this.greetingSubtext) this.greetingSubtext.textContent = hero.reason || '';
+        if (this.heroBgArt) this.heroBgArt.style.backgroundImage = `url("${cover}")`;
+        if (this.heroCoverImg) {
+          this.heroCoverImg.src = cover;
+          if (window.player?.fitCoverImage) window.player.fitCoverImage(this.heroCoverImg, hero.track.videoId);
+        }
+      }
 
-      // Render Trending Cards with Chart Rank Badges
-      this.trendingCards.innerHTML = '';
-      this.homeTrending.forEach((track, idx) => {
-        const rank = idx + 1;
-        let rankClass = 'rank-default';
-        if (rank === 1) rankClass = 'rank-1';
-        else if (rank === 2) rankClass = 'rank-2';
-        else if (rank === 3) rankClass = 'rank-3';
-
-        const isYt = track.thumbnail && (track.thumbnail.includes('i.ytimg.com') || track.thumbnail.includes('hqdefault'));
-        const card = document.createElement('div');
-        card.className = 'music-card';
-        card.innerHTML = `
-          <div class="card-img-wrapper">
-            <span class="card-rank-badge ${rankClass}">#${rank}</span>
-            <img src="${track.thumbnail}" alt="${track.title}" class="${isYt ? 'yt-video-thumb' : ''}" onerror="window.handleTrackImgError(this, '${track.videoId}')" onload="if(window.player&&window.player.fitCoverImage)window.player.fitCoverImage(this, '${track.videoId}');" loading="lazy">
-            <button class="card-play-btn" title="Play">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+      // 2. Jump Back In (deduplicated real history/likes artwork grid)
+      if (this.jumpBackInGrid) {
+        const jumpItems = data.jumpBackIn || [];
+        this.jumpBackInGrid.innerHTML = '';
+        jumpItems.forEach((track) => {
+          const tile = document.createElement('div');
+          tile.className = 'jump-tile';
+          tile.innerHTML = `
+            <img class="jump-tile-img" src="${track.thumbnail || 'assets/default_cover.png'}" alt="${track.title}" onerror="window.handleTrackImgError(this, '${track.videoId}')" onload="if(window.player&&window.player.fitCoverImage)window.player.fitCoverImage(this, '${track.videoId}');">
+            <div class="jump-tile-info">
+              <div class="jump-tile-title">${track.title}</div>
+              <div class="jump-tile-artist">${track.artist}</div>
+            </div>
+            <button class="jump-tile-play" title="Play ${track.title}" type="button">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
             </button>
-          </div>
-          <div class="card-title">${track.title}</div>
-          <div class="card-desc">${track.artist}</div>
-        `;
-        card.addEventListener('click', () => {
-          window.player.playTrack(track, this.homeTrending);
+          `;
+          tile.addEventListener('click', () => {
+            window.player.playTrack(track, jumpItems);
+          });
+          this.jumpBackInGrid.appendChild(tile);
         });
-        this.trendingCards.appendChild(card);
-      });
+      }
 
-      // Render Featured Top Artists Section
-      this.renderTopArtists();
-
-      // Render Category Tiles (Spotify / Apple Music Browse Architecture)
-      this.genreCards.innerHTML = '';
-      (data.categories || []).forEach(cat => {
-        const card = document.createElement('div');
-        card.className = 'genre-card';
-        const colorStart = cat.color || '#8b5cf6';
-        const colorEnd = cat.colorEnd || '#2a0845';
-        card.style.background = `linear-gradient(135deg, ${colorStart} 0%, ${colorEnd} 100%)`;
-        
-        const imgSrc = cat.image || `assets/genres/${cat.id}.jpg`;
-        const subText = cat.sub || 'Curated Sound';
-
-        card.innerHTML = `
-          <div class="genre-card-content">
-            <span class="genre-name">${cat.name}</span>
-            <span class="genre-sub">${subText}</span>
-          </div>
-          <div class="genre-cover-wrap">
-            <img src="${imgSrc}" alt="${cat.name}" class="genre-cover-img" onerror="this.onerror=null; this.src='assets/default_cover.png';" loading="lazy">
-          </div>
-        `;
-        card.addEventListener('click', () => {
-          this.searchInput.value = cat.query;
-          if (this.searchMainInput) this.searchMainInput.value = cat.query;
-          this.searchClearBtn.style.display = 'block';
-          if (this.searchMainClearBtn) this.searchMainClearBtn.style.display = 'block';
-          this.navigateTo('search');
-          this.performSearch(cat.query);
+      // 3. Made For You — Daily Personalized Mixes
+      if (this.dailyMixesGrid) {
+        this.dailyMixesGrid.innerHTML = '';
+        this.homeDailyMixes.forEach((mix) => {
+          const card = document.createElement('div');
+          card.className = `mix-card tone-${mix.tone || 'slate'}`;
+          card.innerHTML = `
+            <div class="mix-card-cover">
+              <img src="${mix.cover || 'assets/default_cover.png'}" alt="${mix.title}" onerror="this.src='assets/default_cover.png';">
+              <button class="card-play-btn" title="Play ${mix.title}" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              </button>
+            </div>
+            <span class="mix-card-kicker">${mix.kicker || 'DAILY MIX'}</span>
+            <div class="mix-card-title">${mix.title}</div>
+            <div class="mix-card-sub">${mix.subtitle || ''}</div>
+          `;
+          card.addEventListener('click', () => {
+            if (mix.tracks && mix.tracks.length > 0 && window.player) {
+              window.player.playTrack(mix.tracks[0], mix.tracks);
+            }
+          });
+          this.dailyMixesGrid.appendChild(card);
         });
-        this.genreCards.appendChild(card);
-      });
+      }
+
+      // 4. Because You Listened To [Dynamic Seed]
+      const because = data.becauseYouListened;
+      if (this.becauseSection && this.becauseCards && because && because.seed && (because.tracks || []).length > 0) {
+        this.becauseSection.style.display = 'block';
+        if (this.becauseTitle) {
+          this.becauseTitle.textContent = because.seed.title || 'Your Recent Play';
+        }
+        this.becauseCards.innerHTML = '';
+        because.tracks.forEach((track) => {
+          this.becauseCards.appendChild(this.renderEditorialCard(track, because.tracks));
+        });
+      } else if (this.becauseSection) {
+        this.becauseSection.style.display = 'none';
+      }
+
+      // 5. Trending Now (daily rotated)
+      if (this.trendingCards) {
+        this.trendingCards.innerHTML = '';
+        this.homeTrending.forEach((track, idx) => {
+          this.trendingCards.appendChild(this.renderEditorialCard(track, this.homeTrending, idx + 1));
+        });
+      }
+
+      // 6. Your Artists & Spotlight
+      this.renderTopArtists(data.featuredArtists || []);
+
+      // 7. Apple Music Tonal Editorial Genre Tiles (zero dark/cyberpunk JPGs)
+      if (this.genreCards) {
+        this.genreCards.innerHTML = '';
+        (data.categories || []).forEach((cat) => {
+          const card = document.createElement('div');
+          card.className = `genre-card tone-${cat.tone || 'graphite'}`;
+          card.innerHTML = `
+            <div class="genre-motif" aria-hidden="true">${this.getGenreMotifSvg(cat.motif)}</div>
+            <div class="genre-card-content">
+              <span class="genre-name">${cat.name}</span>
+              <span class="genre-sub">${cat.sub || 'Curated'}</span>
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            this.searchInput.value = cat.query;
+            if (this.searchMainInput) this.searchMainInput.value = cat.query;
+            this.searchClearBtn.style.display = 'block';
+            if (this.searchMainClearBtn) this.searchMainClearBtn.style.display = 'block';
+            this.navigateTo('search');
+            this.performSearch(cat.query);
+          });
+          this.genreCards.appendChild(card);
+        });
+      }
     } catch (e) {
       console.error('[Etsuko] Failed to load home feed:', e);
     }
   }
 
-  // --- Quick Vibes Grid ---
-  renderQuickVibes() {
-    if (!this.quickVibesGrid) return;
-    const vibes = [
-      {
-        id: 'phonk',
-        title: 'Phonk & Drift',
-        tag: 'NIGHT BASS',
-        query: 'Drift Phonk Heavy Bass',
-        bg: '#8b5cf6',
-        svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`
-      },
-      {
-        id: 'night',
-        title: 'Late Night Drive',
-        tag: 'SYNTH & RETRO',
-        query: 'Late Night Synthwave Drive',
-        bg: '#00f0ff',
-        svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.5 3c-.1.2-.1.4-.1.6v4.5c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg>`
-      },
-      {
-        id: 'anime',
-        title: 'Lo-Fi Beats',
-        tag: 'CHILL & STUDY',
-        query: 'Anime Lo-Fi Chill Beats',
-        bg: '#ec4899',
-        svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"></rect><circle cx="8" cy="12" r="3"></circle><circle cx="16" cy="12" r="3"></circle><path d="M8 12h8"></path><path d="M6 18h12"></path></svg>`
-      },
-      {
-        id: 'top50',
-        title: "Today's Top 50",
-        tag: 'GLOBAL HITS',
-        query: 'Top 50 Global Hits',
-        bg: '#f59e0b',
-        svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7z"></path><path d="M5 20h14"></path></svg>`
-      },
-      {
-        id: 'coding',
-        title: 'Deep Focus',
-        tag: 'FLOW & AMBIENT',
-        query: 'Coding Synthwave Cyberpunk Beats',
-        bg: '#10b981',
-        svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>`
-      },
-      {
-        id: 'rock',
-        title: 'Rock & Metal',
-        tag: 'HEAVY RIFFS',
-        query: 'Hard Rock Metal Classics',
-        bg: '#ef4444',
-        svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5 2 2-7.5 7.5c-.8.8-2 .9-2.9.2l-.8.8c.2.9.1 2.1-.7 2.9l-2.5 2.5a2.8 2.8 0 0 1-4-4l2.5-2.5c.8-.8 2-.9 2.9-.1l.8-.8c-.7-.9-.6-2.1.2-2.9L16.5 3"></path><circle cx="6.5" cy="17.5" r="1"></circle></svg>`
-      }
-    ];
-
-    this.quickVibesGrid.innerHTML = '';
-    vibes.forEach(v => {
-      const tile = document.createElement('div');
-      tile.className = 'vibe-tile';
-      tile.style.setProperty('--tile-accent', v.bg);
-      tile.style.setProperty('--tile-glow', `${v.bg}33`);
-      tile.innerHTML = `
-        <div class="vibe-tile-icon" style="background: ${v.bg}18; color: ${v.bg}; border: 1px solid ${v.bg}44; box-shadow: 0 0 12px ${v.bg}22;">
-          ${v.svg}
-        </div>
-        <div class="vibe-tile-info">
-          <div class="vibe-tile-title">${v.title}</div>
-          <div class="vibe-tile-sub">${v.tag}</div>
-        </div>
-        <button class="vibe-tile-play" title="Play ${v.title}">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
-        </button>
-      `;
-      tile.addEventListener('click', () => {
-        this.searchInput.value = v.query;
-        if (this.searchMainInput) this.searchMainInput.value = v.query;
-        this.searchClearBtn.style.display = 'block';
-        if (this.searchMainClearBtn) this.searchMainClearBtn.style.display = 'block';
-        this.navigateTo('search');
-        this.performSearch(v.query);
-      });
-      this.quickVibesGrid.appendChild(tile);
-    });
-  }
-
-  // --- Top Artists Spotlight ---
-  renderTopArtists() {
+  // --- Top Artists Spotlight (real taste artists first) ---
+  renderTopArtists(dynamicArtists = []) {
     if (!this.artistsCards) return;
-    const artists = [
-      { name: 'The Weeknd', role: 'R&B / Synthwave', img: 'https://yt3.googleusercontent.com/dcxXIIlest09vnvKznWM9VWQXu1EL7lKxBzXGzwgmVjmMNBm1dEWT_0qn1xrEZYyKF_qRE1TLq8P_JY_mQ=w544-h544-l90-rj' },
-      { name: 'Eminem', role: 'Hip-Hop Legend', img: 'https://yt3.googleusercontent.com/Xx3dX1EJDirqwpfQL05uAgmKGYpzTcFDXjjHqjNpIhgY5MWTJRLSlOjaYVtup2Ku6gBYEqXoxw5aGKC3=w544-h544-l90-rj' },
-      { name: 'Billie Eilish', role: 'Alternative Pop', img: 'https://yt3.googleusercontent.com/mXJjWX4E6Gpr03CUYl18PdVXlczmoL2Tm-LEBGafIr_8smlHnl8AHniJu0_7Y80e-aeloJxcryQQx0ZJ=w544-h544-l90-rj' },
-      { name: 'Sabrina Carpenter', role: 'Pop Sensation', img: 'https://yt3.googleusercontent.com/bTWlZSenrOAYgH4r6NAzyDraWQR_wLl3OuRexJ_8h3NZUVHEilRSzUmKNa9YMOFSVcF0YtOuzKdXrt2UHg=w544-h544-l90-rj' },
-      { name: 'Kendrick Lamar', role: 'West Coast Rap', img: 'https://yt3.googleusercontent.com/8qk3C_zpd2FXHVN8BpMBFL6h9J5BlKlbcKOlvDMvIgBWBsAblDoTjU98RGbFH9DxtnN1X5zRzc9sSvWr=w544-h544-l90-rj' },
-      { name: 'SZA', role: 'Contemporary R&B', img: 'https://yt3.googleusercontent.com/tw5VGXEsehs9OpwnpbubqGp_3Pq9so7QShdyJSlCpXeI2mLRvqRqLNbA7EC4zcNWrFE0_lj9HxpZ23v6=w544-h544-l90-rj' },
-      { name: 'Drake', role: 'OVO Sound', img: 'https://yt3.googleusercontent.com/9Oe4acEXgmAlCKgcgI6JlSXi2Tj30u6anzvfGBrunGO-fLhBTgzy-ei1ugPJpZDD5ArKFod9H4RTA5g0=w544-h544-l90-rj' },
-      { name: 'Travis Scott', role: 'Psychedelic Trap', img: 'https://yt3.googleusercontent.com/eBvJuWpjg0Mx8DBa5WIhCzEopXyMnxkjWSU895BDGjTpNeqrliLrv3zGqNNuCUoXL1EkEAr5VQ3cx2pW=w544-h544-l90-rj' }
+    const artists = dynamicArtists.length > 0 ? dynamicArtists : [
+      { name: 'The Weeknd', role: 'R&B / Synthwave', query: 'The Weeknd', img: 'https://yt3.googleusercontent.com/dcxXIIlest09vnvKznWM9VWQXu1EL7lKxBzXGzwgmVjmMNBm1dEWT_0qn1xrEZYyKF_qRE1TLq8P_JY_mQ=w544-h544-l90-rj' },
+      { name: 'Sabrina Carpenter', role: 'Pop', query: 'Sabrina Carpenter', img: 'https://yt3.googleusercontent.com/bTWlZSenrOAYgH4r6NAzyDraWQR_wLl3OuRexJ_8h3NZUVHEilRSzUmKNa9YMOFSVcF0YtOuzKdXrt2UHg=w544-h544-l90-rj' },
     ];
 
     this.artistsCards.innerHTML = '';
-    artists.forEach(a => {
+    artists.forEach((a) => {
       const card = document.createElement('div');
       card.className = 'artist-circle-card';
       card.innerHTML = `
         <div class="artist-avatar-box">
-          <img src="${a.img}" alt="${a.name}" onerror="this.src='assets/default_cover.png';" loading="lazy">
+          <img src="${a.img || 'assets/default_cover.png'}" alt="${a.name}" onerror="this.src='assets/default_cover.png';" loading="lazy">
         </div>
         <div class="artist-card-name">${a.name}</div>
-        <div class="artist-card-role">${a.role}</div>
+        <div class="artist-card-role">${a.role || 'Artist'}</div>
       `;
       card.addEventListener('click', () => {
-        this.searchInput.value = a.name;
-        if (this.searchMainInput) this.searchMainInput.value = a.name;
+        const q = a.query || a.name;
+        this.searchInput.value = q;
+        if (this.searchMainInput) this.searchMainInput.value = q;
         this.searchClearBtn.style.display = 'block';
         if (this.searchMainClearBtn) this.searchMainClearBtn.style.display = 'block';
         this.navigateTo('search');
-        this.performSearch(a.name);
+        this.performSearch(q);
       });
       this.artistsCards.appendChild(card);
     });
@@ -1207,8 +1312,8 @@ class EtsukoApp {
       <div class="track-row-album">${track.album || ''}</div>
       <div class="track-row-actions">
         <button class="btn-like ${isLiked ? 'liked' : ''}" title="${isLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="${isLiked ? '#ec4899' : 'none'}" stroke="currentColor" stroke-width="2">
-            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="${isLiked ? '#ffffff' : 'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20.6c-.25 0-.5-.09-.7-.27C6.1 15.65 3 12.75 3 9.1 3 6.2 5.25 4 8.05 4c1.6 0 3.15.77 3.95 2 .8-1.23 2.35-2 3.95-2C18.75 4 21 6.2 21 9.1c0 3.65-3.1 6.55-8.3 11.23-.2.18-.45.27-.7.27Z"/>
           </svg>
         </button>
         <button class="btn-track-action btn-add-playlist btn-add-crate" title="Add to Playlist">
@@ -1318,7 +1423,7 @@ class EtsukoApp {
         track.isLiked = true;
         likeBtn.classList.add('liked');
         likeBtn.title = 'Remove from Liked Songs';
-        likeBtn.querySelector('svg').setAttribute('fill', '#ec4899');
+        likeBtn.querySelector('svg').setAttribute('fill', '#ffffff');
         window.showToast('Added to Liked Songs');
 
         if (window.player.currentTrack && window.player.currentTrack.videoId === track.videoId) {
@@ -1603,8 +1708,8 @@ class EtsukoApp {
             <div class="queue-now-artist" title="${current.artist}">${current.artist}</div>
           </div>
           <button class="btn-like ${isLiked ? 'liked' : ''} queue-now-like" title="${isLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="${isLiked ? '#ec4899' : 'none'}" stroke="currentColor" stroke-width="2">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="${isLiked ? '#ffffff' : 'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20.6c-.25 0-.5-.09-.7-.27C6.1 15.65 3 12.75 3 9.1 3 6.2 5.25 4 8.05 4c1.6 0 3.15.77 3.95 2 .8-1.23 2.35-2 3.95-2C18.75 4 21 6.2 21 9.1c0 3.65-3.1 6.55-8.3 11.23-.2.18-.45.27-.7.27Z"/>
             </svg>
           </button>
         </div>

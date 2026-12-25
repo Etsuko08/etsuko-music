@@ -328,6 +328,156 @@ def get_history(limit=50):
         "isLiked": is_liked(r[0])
     } for r in rows]
 
+def get_recent_unique(limit=40):
+    """Deduplicated listening history ordered by latest play, with playCount."""
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("""
+    SELECT h.video_id, h.title, h.artist, h.album, h.duration, h.thumbnail,
+           MAX(h.played_at) AS last_played, COUNT(*) AS play_count
+    FROM history h
+    WHERE h.video_id IS NOT NULL AND h.video_id != ''
+    GROUP BY h.video_id
+    ORDER BY last_played DESC
+    LIMIT ?
+    """, (limit,))
+    rows = c.fetchall()
+    liked_set = {r[0] for r in c.execute("SELECT video_id FROM liked_songs").fetchall()}
+    conn.close()
+    return [{
+        "videoId": r[0],
+        "title": r[1],
+        "artist": r[2],
+        "album": r[3] or "",
+        "duration": r[4] or "3:30",
+        "thumbnail": r[5] or f"https://i.ytimg.com/vi/{r[0]}/hqdefault.jpg",
+        "playedAt": r[6],
+        "playCount": r[7],
+        "isLiked": r[0] in liked_set,
+    } for r in rows]
+
+def get_taste_profile(history_limit=80):
+    """Build lightweight weighted taste summary from likes (3x) + history plays (1x)."""
+    import re
+    conn = get_connection()
+    c = conn.cursor()
+    likes_rows = c.execute(
+        "SELECT video_id, title, artist, album, duration, thumbnail, added_at FROM liked_songs ORDER BY added_at DESC"
+    ).fetchall()
+    hist_rows = c.execute("""
+        SELECT video_id, title, artist, album, duration, thumbnail, MAX(played_at), COUNT(*)
+        FROM history
+        WHERE video_id IS NOT NULL AND video_id != ''
+        GROUP BY video_id
+        ORDER BY MAX(played_at) DESC
+        LIMIT ?
+    """, (history_limit,)).fetchall()
+    conn.close()
+
+    liked_set = {r[0] for r in likes_rows}
+    skip_words = (
+        'lyrics', 'lyrical', 'official', 'records', 'studio', 'rewind', '7clouds',
+        'vibe bird', 'gamer', 'lofi', 'slowed', 'reverb', 'music', 'channel', 'vevo',
+        't-series', 'sony', 'zee music', 'yrf', 'saregama', 'tips', 'audio', 'video',
+        'jhankar', 'unknown'
+    )
+
+    def extract_clean_artists(artist_str, title_str):
+        out = []
+        raw_parts = re.split(r'\s*(?:,|&|/|•|\||\band\b|\bfeat\.?\b|\bft\.?\b|\bx\b)\s*', str(artist_str or ''), flags=re.I)
+        for p in raw_parts:
+            clean = re.sub(r'\s*-\s*Topic$', '', p.strip(), flags=re.I)
+            clean = clean.lstrip('@').strip()
+            low = clean.lower()
+            if len(clean) < 2 or len(clean) > 36:
+                continue
+            if any(sw in low for sw in skip_words):
+                continue
+            out.append(clean)
+        # Fallback: inspect known artist pattern in title ("Song - Artist")
+        if not out and title_str:
+            known_match = re.search(
+                r'(Atif Aslam|Rahat Fateh Ali Khan|Arijit Singh|Aditya Rikhari|Shreya Ghoshal|KK|Mohit Chauhan|Karan Aujla|Shubh|Diljit Dosanjh|Anuv Jain|The Weeknd|Sabrina Carpenter|Billie Eilish|Eminem|Drake|Travis Scott|SZA|Ed Sheeran|Taylor Swift|Kendrick Lamar|Post Malone|Dua Lipa|Arctic Monkeys|Linkin Park)',
+                str(title_str),
+                flags=re.I,
+            )
+            if known_match:
+                out.append(known_match.group(1))
+        return out
+
+    artist_scores = {}
+    artist_thumb = {}
+    track_scores = {}
+    tracks_by_id = {}
+
+    for r in likes_rows:
+        vid, title, artist, album, dur, thumb, ts = r
+        t_obj = {
+            "videoId": vid, "title": title, "artist": artist, "album": album or "",
+            "duration": dur or "3:30", "thumbnail": thumb or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+            "isLiked": True, "score": 3, "lastAt": ts or 0
+        }
+        tracks_by_id[vid] = t_obj
+        track_scores[vid] = track_scores.get(vid, 0) + 3
+        for a in extract_clean_artists(artist, title):
+            k = a.lower()
+            artist_scores[k] = artist_scores.get(k, [a, 0])
+            artist_scores[k][1] += 3
+            artist_thumb.setdefault(k, t_obj["thumbnail"])
+
+    for r in hist_rows:
+        vid, title, artist, album, dur, thumb, ts, cnt = r
+        if vid not in tracks_by_id:
+            tracks_by_id[vid] = {
+                "videoId": vid, "title": title, "artist": artist, "album": album or "",
+                "duration": dur or "3:30", "thumbnail": thumb or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                "isLiked": vid in liked_set, "score": cnt, "lastAt": ts or 0
+            }
+        else:
+            tracks_by_id[vid]["score"] += cnt
+            tracks_by_id[vid]["lastAt"] = max(tracks_by_id[vid]["lastAt"], ts or 0)
+        track_scores[vid] = track_scores.get(vid, 0) + cnt
+        for a in extract_clean_artists(artist, title):
+            k = a.lower()
+            artist_scores[k] = artist_scores.get(k, [a, 0])
+            artist_scores[k][1] += min(cnt, 4)
+            artist_thumb.setdefault(k, tracks_by_id[vid]["thumbnail"])
+
+    top_artists = [
+        {"name": val[0], "score": val[1], "thumbnail": artist_thumb.get(k, "")}
+        for k, val in sorted(artist_scores.items(), key=lambda kv: kv[1][1], reverse=True)[:10]
+    ]
+    ranked_tracks = sorted(
+        tracks_by_id.values(),
+        key=lambda t: (t.get("score", 0), t.get("lastAt", 0)),
+        reverse=True,
+    )
+    recent_tracks = [
+        {
+            "videoId": r[0], "title": r[1], "artist": r[2], "album": r[3] or "",
+            "duration": r[4] or "3:30", "thumbnail": r[5] or f"https://i.ytimg.com/vi/{r[0]}/hqdefault.jpg",
+            "playedAt": r[6], "playCount": r[7], "isLiked": r[0] in liked_set
+        }
+        for r in hist_rows
+    ]
+    liked_tracks = [
+        {
+            "videoId": r[0], "title": r[1], "artist": r[2], "album": r[3] or "",
+            "duration": r[4] or "3:30", "thumbnail": r[5] or f"https://i.ytimg.com/vi/{r[0]}/hqdefault.jpg",
+            "addedAt": r[6], "isLiked": True
+        }
+        for r in likes_rows
+    ]
+
+    return {
+        "topArtists": top_artists,
+        "rankedTracks": ranked_tracks[:20],
+        "recentTracks": recent_tracks[:20],
+        "likedTracks": liked_tracks[:30],
+        "historyCount": len(hist_rows),
+        "likesCount": len(likes_rows),
+    }
+
 def save_downloaded_track(track, local_path):
     conn = get_connection()
     c = conn.cursor()

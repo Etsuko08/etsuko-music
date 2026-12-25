@@ -8,32 +8,32 @@
   <link rel="icon" type="image/png" href="assets/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
-<body class="figma-dark">
-  <!-- Aesthetic Minimalist Splash Loading Screen -->
+<body class="etsuko-obsidian">
+  <!-- Minimalist Obsidian Boot Screen -->
   <div class="splash-screen" id="app-splash-screen">
     <div class="splash-content">
       <div class="splash-logo-container">
-        <img src="assets/logo.png" alt="Etsuko" class="splash-logo-img">
+        <img src="assets/logo.png" alt="etsuko" class="splash-logo-img">
       </div>
-      <div class="splash-brand-title">ETSUKO</div>
-      <div class="splash-badge">NEURAL AUDIO ENGINE • V68</div>
-
+      <div class="splash-brand-title">etsuko</div>
       <div class="splash-progress-track">
         <div class="splash-progress-fill" id="splash-progress-fill"></div>
       </div>
-      <div class="splash-status-text" id="splash-status-text">INITIALIZING AUDIO MATRIX...</div>
+      <div class="splash-status-text" id="splash-status-text">Loading library</div>
     </div>
   </div>
 
-  <div class="ambient-glow"></div>
+  <!-- Subtle Obsidian Monochrome Canvas Backdrop (zero neon/cyberpunk wash) -->
+  <div class="ambient-glow" aria-hidden="true"></div>
+
   <div class="app-layout">
-    <!-- Left Navigation Sidebar -->
-    <aside class="sidebar">
+    <!-- Left Floating Liquid Glass Navigation Rail -->
+    <aside class="sidebar liquid-glass">
       <div class="brand">
         <div class="brand-logo">
-          <img src="assets/logo.png" alt="Etsuko" class="brand-avatar-img">
+          <img src="assets/logo.png" alt="etsuko" class="brand-avatar-img">
         </div>
         <div class="brand-text">
           <span class="brand-name">etsuko</span>
@@ -41,43 +41,48 @@
         </div>
       </div>
 
-      <!-- Segmented Nav -->
-      <nav class="nav-menu">
-        <button class="nav-item active" data-view="home">
-          <div class="nav-icon-box">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-          </div>
+      <!-- Primary Navigation (SF-style 1.6px monochrome icons + sliding glass pill) -->
+      <nav class="nav-menu" id="sidebar-nav" aria-label="Primary">
+        <span class="nav-pill-indicator" id="sidebar-nav-indicator" aria-hidden="true"></span>
+        <button class="nav-item active" data-view="home" type="button">
+          <span class="nav-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"></path></svg>
+          </span>
           <span>Discover</span>
         </button>
-        <button class="nav-item" data-view="search">
-          <div class="nav-icon-box">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          </div>
+        <button class="nav-item" data-view="search" type="button">
+          <span class="nav-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg>
+          </span>
           <span>Search</span>
+        </button>
+        <button class="nav-item" data-view="recent" type="button">
+          <span class="nav-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>
+          </span>
+          <span>Recent</span>
         </button>
       </nav>
 
+      <!-- Library & Playlists -->
       <div class="sidebar-library">
         <div class="library-header">
-          <div class="library-title">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-            <span>Your Playlists</span>
-          </div>
-          <button class="btn-figma-icon" id="btn-new-playlist" title="New Playlist">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <span class="library-title">Playlists</span>
+          <button class="btn-icon-subtle" id="btn-new-playlist" title="New Playlist" type="button" aria-label="New Playlist">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
           </button>
         </div>
 
         <div class="library-items" id="library-playlists">
-          <div class="library-card active" data-playlist="liked">
-            <div class="liked-heart-box">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="white">
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          <div class="library-card active" data-playlist="liked" role="button" tabindex="0">
+            <div class="liked-heart-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <path d="M12 20.6c-.25 0-.5-.09-.7-.27C6.1 15.65 3 12.75 3 9.1 3 6.2 5.25 4 8.05 4c1.6 0 3.15.77 3.95 2 .8-1.23 2.35-2 3.95-2C18.75 4 21 6.2 21 9.1c0 3.65-3.1 6.55-8.3 11.23-.2.18-.45.27-.7.27Z"/>
               </svg>
             </div>
             <div class="library-card-info">
               <div class="library-card-title">Liked Tracks</div>
-              <div class="library-card-sub" id="liked-count-badge">0 tracks saved</div>
+              <div class="library-card-sub" id="liked-count-badge">0 saved</div>
             </div>
           </div>
           <!-- Custom Playlists injected dynamically -->
@@ -87,231 +92,277 @@
 
     <!-- Main Content Area -->
     <main class="main-content">
-      <!-- Top Bar -->
+      <!-- Floating Liquid Glass Top Bar -->
       <header class="top-bar">
         <div class="top-bar-left">
-          <div class="search-box-container" id="top-search-container">
+          <div class="search-box-container liquid-glass" id="top-search-container">
             <div class="search-input-wrapper">
-              <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m20 20-3.8-3.8"></path>
               </svg>
-              <input type="text" id="global-search-input" placeholder="Search any track, artist, album, remix..." autocomplete="off" spellcheck="false">
+              <input type="text" id="global-search-input" placeholder="Search tracks, artists, albums..." autocomplete="off" spellcheck="false">
               <kbd class="search-shortcut-badge">Enter</kbd>
-              <button class="search-clear-btn" id="search-clear-btn" style="display:none;">&times;</button>
+              <button class="search-clear-btn" id="search-clear-btn" style="display:none;" type="button" aria-label="Clear search">&times;</button>
             </div>
           </div>
         </div>
 
         <div class="top-bar-right">
-          <button class="btn-profile-badge" id="btn-profile-badge" title="Customize Profile">
+          <button class="btn-profile-badge liquid-glass" id="btn-profile-badge" title="Profile & Settings" type="button">
             <img id="header-user-avatar" src="assets/default_user.png" alt="Profile" class="header-avatar" onerror="this.src='assets/default_user.png'">
             <span id="header-user-name" style="display:none;"></span>
           </button>
-          <div class="silent-chaos-pill" id="topbar-wave-pill" title="Silent Chaos">
-            <span class="chaos-dot"></span>
-            <span class="chaos-label">SILENT CHAOS</span>
-          </div>
         </div>
       </header>
 
-      <!-- Cyber Auto-Update Bar (shown when update is detected) -->
-      <div class="update-notification-bar" id="update-notification-bar" style="display: none;">
+      <!-- Minimal Monochrome Update Bar -->
+      <div class="update-notification-bar liquid-glass" id="update-notification-bar" style="display: none;">
         <div class="update-bar-left">
           <span class="update-pulsing-dot"></span>
-          <span class="update-title" id="update-banner-title">UPDATE DETECTED // v69.1</span>
-          <span class="update-desc" id="update-banner-desc">A new version of Etsuko is ready to install.</span>
+          <span class="update-title" id="update-banner-title">Update Available</span>
+          <span class="update-desc" id="update-banner-desc">A newer version of etsuko music is ready.</span>
         </div>
         <div class="update-bar-right">
-          <button class="btn-update-now" id="btn-update-now">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-            <span id="btn-update-now-text">Auto Update</span>
+          <button class="btn-solid-white" id="btn-update-now" type="button">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span id="btn-update-now-text">Update</span>
           </button>
-          <button class="btn-update-browser" id="btn-update-browser" title="Download installer directly in browser">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-            <span>Browser Download</span>
+          <button class="btn-subtle-pill" id="btn-update-browser" title="Open release download" type="button">
+            <span>Browser</span>
           </button>
-          <button class="btn-update-dismiss" id="btn-update-dismiss" title="Dismiss">&times;</button>
+          <button class="btn-icon-ghost" id="btn-update-dismiss" title="Dismiss" type="button">&times;</button>
         </div>
       </div>
 
       <!-- Dynamic Views Container -->
       <div class="content-scrollable" id="content-area">
-        <!-- Home View -->
+        <!-- Discover / Apple Music Editorial Home View -->
         <section id="view-home" class="page-view active">
-          <!-- Cyberpunk Dynamic Hero Station -->
-          <div class="hero-banner-cyber" id="hero-banner-cyber">
-            <div class="hero-content-col">
-              <div class="hero-live-badge">
-                <span class="live-dot pulse"></span>
-                <span>CURATED SOUNDS</span>
-              </div>
-              <h1 class="hero-heading-cyber" id="greeting-text">Welcome back</h1>
-              <p class="hero-subtext-cyber" id="greeting-subtext">Start your day with clean sounds and curated global hits.</p>
-              
-              <div class="hero-actions-row">
-                <button class="btn-hero-cta primary" id="btn-quick-flow" title="Play Top Hit Instantly">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                  <span>Quick Play</span>
-                </button>
-                <button class="btn-hero-cta secondary" id="btn-surprise-me" title="Play a Random Track">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
-                  <span>Surprise Me</span>
-                </button>
-              </div>
-            </div>
+          <!-- Full-Bleed Personalized Daily Spotlight Hero -->
+          <div class="editorial-hero" id="editorial-hero">
+            <div class="editorial-hero-bg" id="hero-bg-art" aria-hidden="true"></div>
+            <div class="editorial-hero-scrim" aria-hidden="true"></div>
 
-            <div class="hero-hologram-col">
-              <div class="hero-avatar-aesthetic">
-                <img src="assets/logo.png" alt="Etsuko" class="hero-avatar-img">
+            <div class="editorial-hero-inner">
+              <div class="editorial-hero-copy">
+                <div class="hero-kicker">
+                  <span class="live-dot"></span>
+                  <span id="hero-badge">TODAY · DAILY PICK</span>
+                </div>
+                <h1 class="editorial-hero-title" id="greeting-text">After Hours</h1>
+                <p class="editorial-hero-artist" id="hero-artist">etsuko</p>
+                <p class="editorial-hero-sub" id="greeting-subtext">Picked from your recent rotation</p>
+
+                <div class="hero-actions-row">
+                  <button class="btn-hero-cta primary" id="btn-quick-flow" title="Play Spotlight Track" type="button">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                    <span>Play</span>
+                  </button>
+                  <button class="btn-hero-cta secondary" id="btn-surprise-me" title="Shuffle a Fresh Pick" type="button">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20 21 3"></path><path d="M21 16v5h-5"></path><path d="m15 15 6 6"></path><path d="M4 4l5 5"></path></svg>
+                    <span>Shuffle Mix</span>
+                  </button>
+                  <button class="btn-hero-refresh" id="btn-refresh-home" title="Refresh Daily Picks" type="button" aria-label="Refresh Home">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="editorial-hero-cover" id="hero-cover-click" role="button" tabindex="0" title="Play Spotlight">
+                <img id="hero-cover-img" src="assets/logo.png" alt="Daily Spotlight" onerror="this.src='assets/default_cover.png'">
+                <span class="editorial-hero-cover-play" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                </span>
               </div>
             </div>
           </div>
 
-          <!-- Quick Vibe Access Grid -->
-          <div class="quick-vibes-section">
-            <div class="quick-vibes-grid" id="quick-vibes-grid">
-              <!-- Injected dynamically via app.js -->
+          <!-- Jump Back In (borderless artwork-forward 2-row quick grid) -->
+          <div class="shelf-section home-stagger" style="--si:1;">
+            <div class="shelf-header compact">
+              <div>
+                <h2 class="shelf-title">Jump Back In</h2>
+              </div>
+              <button class="btn-shelf-link" id="btn-jump-see-all" type="button">History</button>
             </div>
+            <div class="jump-grid" id="jump-back-in-grid"></div>
           </div>
 
-          <div class="shelf-section">
+          <!-- Made For You — Daily Personalized Mixes -->
+          <div class="shelf-section home-stagger" style="--si:2;">
+            <div class="shelf-header">
+              <div>
+                <h2 class="shelf-title">Made For You</h2>
+                <span class="shelf-subtitle" id="mixes-subtitle">Refreshes daily from your listening history</span>
+              </div>
+            </div>
+            <div class="daily-mixes-grid" id="daily-mixes-grid"></div>
+          </div>
+
+          <!-- Because You Listened To [Dynamic Seed] -->
+          <div class="shelf-section home-stagger" id="because-section" style="--si:3; display:none;">
+            <div class="shelf-header">
+              <div>
+                <span class="shelf-eyebrow">BECAUSE YOU LISTENED TO</span>
+                <h2 class="shelf-title" id="because-title">Your Recent Favorite</h2>
+              </div>
+            </div>
+            <div class="cards-carousel" id="because-cards"></div>
+          </div>
+
+          <!-- Trending Now (daily rotated) -->
+          <div class="shelf-section home-stagger" style="--si:4;">
             <div class="shelf-header">
               <div>
                 <h2 class="shelf-title">Trending Now</h2>
-                <span class="shelf-subtitle">What the world is playing on repeat right now</span>
+                <span class="shelf-subtitle">Rotated daily · global top plays</span>
               </div>
             </div>
-            <div class="cards-carousel" id="trending-cards">
-              <!-- Injected dynamically -->
-            </div>
+            <div class="cards-carousel" id="trending-cards"></div>
           </div>
 
-          <!-- Top Artists Spotlight Section -->
-          <div class="shelf-section">
+          <!-- Artists In Your Rotation & Spotlight -->
+          <div class="shelf-section home-stagger" style="--si:5;">
             <div class="shelf-header">
               <div>
-                <h2 class="shelf-title">Featured Artists</h2>
-                <span class="shelf-subtitle">The voices defining modern music</span>
+                <h2 class="shelf-title">Your Artists</h2>
+                <span class="shelf-subtitle">Most played &amp; spotlight voices</span>
               </div>
             </div>
-            <div class="artists-carousel" id="artists-cards">
-              <!-- Injected dynamically via app.js -->
-            </div>
+            <div class="artists-carousel" id="artists-cards"></div>
           </div>
 
-          <div class="shelf-section">
+          <!-- Browse Genres — Apple Music Tonal Editorial Cards -->
+          <div class="shelf-section home-stagger" style="--si:6;">
             <div class="shelf-header">
               <div>
-                <h2 class="shelf-title">Browse by Genre</h2>
-                <span class="shelf-subtitle">Curated collections tailored to your mood</span>
+                <h2 class="shelf-title">Browse Genres</h2>
+                <span class="shelf-subtitle">Explore curated moods &amp; sounds</span>
               </div>
             </div>
-            <div class="genre-grid" id="genre-cards">
-              <!-- Injected dynamically -->
-            </div>
+            <div class="genre-grid" id="genre-cards"></div>
           </div>
         </section>
 
-        <!-- Search Results View -->
+        <!-- Search View -->
         <section id="view-search" class="page-view">
           <div class="search-hero">
-            <h1 class="search-hero-title">Search & Explore</h1>
-            <p class="search-hero-desc">Stream any song, artist, album, remix, or live performance on Earth.</p>
-            
+            <h1 class="search-hero-title">Search</h1>
+            <p class="search-hero-desc">Stream any song, artist, album, or remix instantly.</p>
+
             <div class="search-hero-input-wrapper">
-              <svg class="search-hero-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <svg class="search-hero-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m20 20-3.8-3.8"></path>
               </svg>
-              <input type="text" id="search-main-input" placeholder="Type a track title, artist, or album..." autocomplete="off">
-              <button class="search-main-clear-btn" id="search-main-clear-btn" style="display:none;">&times;</button>
+              <input type="text" id="search-main-input" placeholder="Search tracks, artists, albums..." autocomplete="off">
+              <button class="search-main-clear-btn" id="search-main-clear-btn" style="display:none;" type="button" aria-label="Clear search">&times;</button>
             </div>
 
-            <!-- Quick Search Tags -->
             <div class="quick-tags-container">
-              <span class="quick-tags-label">Popular Searches:</span>
               <div class="quick-tags-list" id="quick-tags-list">
-                <button class="quick-tag-btn" data-query="Top 50 Global Hits">Top Hits</button>
-                <button class="quick-tag-btn" data-query="The Weeknd">The Weeknd</button>
-                <button class="quick-tag-btn" data-query="Eminem">Eminem</button>
-                <button class="quick-tag-btn" data-query="Billie Eilish">Billie Eilish</button>
-                <button class="quick-tag-btn" data-query="Drake">Drake</button>
-                <button class="quick-tag-btn" data-query="Sabrina Carpenter">Sabrina Carpenter</button>
-                <button class="quick-tag-btn" data-query="Anime Openings Hits">Anime OST</button>
-                <button class="quick-tag-btn" data-query="K-Pop Top Hits">K-Pop</button>
-                <button class="quick-tag-btn" data-query="Lofi Chill Beats">Lo-Fi</button>
-                <button class="quick-tag-btn" data-query="Rock Classics">Rock Classics</button>
+                <button class="quick-tag-btn" data-query="Top 50 Global Hits" type="button">Top Hits</button>
+                <button class="quick-tag-btn" data-query="The Weeknd" type="button">The Weeknd</button>
+                <button class="quick-tag-btn" data-query="Eminem" type="button">Eminem</button>
+                <button class="quick-tag-btn" data-query="Billie Eilish" type="button">Billie Eilish</button>
+                <button class="quick-tag-btn" data-query="Drake" type="button">Drake</button>
+                <button class="quick-tag-btn" data-query="Sabrina Carpenter" type="button">Sabrina Carpenter</button>
+                <button class="quick-tag-btn" data-query="Anime Openings Hits" type="button">Anime OST</button>
+                <button class="quick-tag-btn" data-query="K-Pop Top Hits" type="button">K-Pop</button>
+                <button class="quick-tag-btn" data-query="Lofi Chill Beats" type="button">Lo-Fi</button>
+                <button class="quick-tag-btn" data-query="Rock Classics" type="button">Rock</button>
               </div>
             </div>
           </div>
 
           <div class="search-filters-bar">
-            <button class="filter-pill active" data-filter="songs">
-              <span>Tracks</span>
-            </button>
-            <button class="filter-pill" data-filter="albums">
-              <span>Albums</span>
-            </button>
-            <button class="filter-pill" data-filter="artists">
-              <span>Artists</span>
-            </button>
+            <button class="filter-pill active" data-filter="songs" type="button"><span>Tracks</span></button>
+            <button class="filter-pill" data-filter="albums" type="button"><span>Albums</span></button>
+            <button class="filter-pill" data-filter="artists" type="button"><span>Artists</span></button>
           </div>
 
           <div id="search-loading" class="spinner-container" style="display: none;">
-            <div class="figma-spinner"></div>
-            <span class="spinner-text">Searching global music catalog...</span>
+            <div class="ui-spinner"></div>
+            <span class="spinner-text">Searching catalog...</span>
           </div>
 
           <div id="search-results-container" class="search-results-layout">
-            <!-- Left: Top Result -->
             <div class="top-result-col" id="top-result-col" style="display:none;">
-              <h3 class="section-title">Spotlight Result</h3>
+              <h3 class="section-title">Top Result</h3>
               <div class="top-result-card" id="top-result-card"></div>
             </div>
 
-            <!-- Right: Track List -->
             <div class="songs-result-col" id="songs-result-col">
-              <h3 class="section-title" id="search-results-title">Albums & Tracks</h3>
+              <h3 class="section-title" id="search-results-title">Tracks</h3>
               <div class="tracks-list" id="search-tracks-list"></div>
             </div>
           </div>
+        </section>
+
+        <!-- Recently Played View -->
+        <section id="view-recent" class="page-view">
+          <div class="playlist-header recent-header">
+            <div class="playlist-cover-large recent-cover-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.5 2"></path></svg>
+            </div>
+            <div class="playlist-details">
+              <span class="playlist-type">LISTENING HISTORY</span>
+              <h1 class="playlist-title">Recently Played</h1>
+              <p class="playlist-desc">Pick right back up where you left off.</p>
+              <div class="playlist-meta" id="recent-header-meta">0 tracks</div>
+            </div>
+          </div>
+
+          <div class="playlist-actions-bar">
+            <button class="btn-solid-white" id="btn-recent-playall" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              <span>Play All</span>
+            </button>
+          </div>
+
+          <div class="tracks-table-header">
+            <span class="col-num">#</span>
+            <span class="col-title">Track</span>
+            <span class="col-album">Album</span>
+            <span class="col-actions">Actions</span>
+            <span class="col-dur">Time</span>
+          </div>
+          <div class="tracks-list" id="recent-tracks-list"></div>
         </section>
 
         <!-- Playlist / Album Detail View -->
         <section id="view-playlist" class="page-view">
           <div class="playlist-header">
             <div class="playlist-cover-large" id="playlist-header-cover">
-              <svg viewBox="0 0 24 24" width="60" height="60" fill="white">
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              <svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor">
+                <path d="M12 20.6c-.25 0-.5-.09-.7-.27C6.1 15.65 3 12.75 3 9.1 3 6.2 5.25 4 8.05 4c1.6 0 3.15.77 3.95 2 .8-1.23 2.35-2 3.95-2C18.75 4 21 6.2 21 9.1c0 3.65-3.1 6.55-8.3 11.23-.2.18-.45.27-.7.27Z"/>
               </svg>
             </div>
             <div class="playlist-details">
               <span class="playlist-type" id="playlist-header-type">COLLECTION</span>
               <h1 class="playlist-title" id="playlist-header-title">Liked Tracks</h1>
-              <p class="playlist-desc" id="playlist-header-desc">Your personal music vault</p>
+              <p class="playlist-desc" id="playlist-header-desc">Your saved music vault</p>
               <div class="playlist-meta" id="playlist-header-meta">0 tracks</div>
             </div>
           </div>
 
           <div class="playlist-actions-bar">
-            <button class="btn-figma-primary" id="btn-playlist-playall">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                <polygon points="6 3 20 12 6 21 6 3"></polygon>
-              </svg>
+            <button class="btn-solid-white" id="btn-playlist-playall" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
               <span>Play All</span>
             </button>
-            <button class="btn-figma-secondary" id="btn-clear-playlist" title="Clear all tracks in this collection">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-              <span>Clear All</span>
+            <button class="btn-subtle-pill" id="btn-clear-playlist" title="Clear tracks" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              <span>Clear</span>
             </button>
-            <button class="btn-figma-danger" id="btn-delete-playlist" style="display:none;" title="Delete this Playlist">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-              <span>Delete Playlist</span>
+            <button class="btn-danger-pill" id="btn-delete-playlist" style="display:none;" title="Delete Playlist" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              <span>Delete</span>
             </button>
             <div class="playlist-filter-box">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input type="text" id="playlist-filter-input" placeholder="Find in this collection..." autocomplete="off">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg>
+              <input type="text" id="playlist-filter-input" placeholder="Filter collection..." autocomplete="off">
             </div>
           </div>
 
@@ -324,32 +375,17 @@
           </div>
           <div class="tracks-list" id="playlist-tracks-list"></div>
         </section>
-
-        <!-- Lyrics Overlay View -->
-        <section id="view-lyrics" class="page-view lyrics-view">
-          <div class="lyrics-backdrop" id="lyrics-backdrop"></div>
-          <div class="lyrics-container">
-            <div class="lyrics-header">
-              <div class="lyrics-badge">SYNCHRONIZED VOCALS</div>
-              <h2 id="lyrics-track-title">Track Title</h2>
-              <p id="lyrics-track-artist">Artist Name</p>
-            </div>
-            <div class="lyrics-content" id="lyrics-lines">
-              <p class="lyrics-loading">Fetching studio lyrics...</p>
-            </div>
-          </div>
-        </section>
       </div>
 
-      <!-- Right Queue Drawer -->
-      <aside class="queue-drawer" id="queue-drawer">
+      <!-- Right Floating Liquid Glass Queue Drawer -->
+      <aside class="queue-drawer liquid-glass" id="queue-drawer">
         <div class="queue-header">
           <div class="queue-title-box">
-            <h3>Live Queue</h3>
+            <h3>Queue</h3>
             <span class="queue-badge" id="queue-count-badge">0 tracks</span>
           </div>
-          <button class="btn-figma-icon btn-queue-close" id="btn-close-queue" title="Close Queue">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <button class="btn-icon-subtle btn-queue-close" id="btn-close-queue" title="Close Queue" type="button" aria-label="Close Queue">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
           </button>
         </div>
 
@@ -366,15 +402,15 @@
 
         <div class="queue-section queue-section-upnext">
           <div class="queue-section-header">
-            <h4>Next in Queue</h4>
-            <button class="btn-figma-text btn-clear-queue-text" id="btn-clear-queue" title="Clear upcoming tracks">Clear All</button>
+            <h4>Up Next</h4>
+            <button class="btn-text-subtle btn-clear-queue-text" id="btn-clear-queue" title="Clear upcoming" type="button">Clear</button>
           </div>
           <div id="queue-list" class="queue-track-list"></div>
         </div>
 
         <div class="queue-section queue-section-autoplay">
           <div class="queue-section-header">
-            <h4>Recommended Next</h4>
+            <h4>Recommended</h4>
             <span class="queue-radio-tag">AUTOPLAY</span>
           </div>
           <div id="queue-autoplay-list" class="queue-track-list"></div>
@@ -382,47 +418,47 @@
       </aside>
     </main>
 
-    <!-- Floating Island Audio Player -->
-    <footer class="player-bar-floating">
-      <!-- Left: Active Track Meta -->
+    <!-- Floating Apple Liquid Glass Player Island -->
+    <footer class="player-bar-floating liquid-glass" role="region" aria-label="Audio Player">
+      <!-- Left: Track Info -->
       <div class="player-left">
-        <div class="track-cover-box clickable-player-info" id="player-cover-box" title="Open Expanded Player">
+        <div class="track-cover-box clickable-player-info" id="player-cover-box" title="Expand Player">
           <img id="player-cover" src="assets/logo.png" alt="Cover" onerror="this.src='assets/default_cover.png'">
           <div class="cover-overlay-spinner" id="cover-spinner" style="display:none;"></div>
         </div>
-        <div class="track-meta clickable-player-info" id="player-track-meta" title="Open Expanded Player">
-          <div class="track-title" id="player-title">Ready to Stream</div>
-          <div class="track-artist" id="player-artist">Etsuko Studio</div>
+        <div class="track-meta clickable-player-info" id="player-track-meta" title="Expand Player">
+          <div class="track-title" id="player-title">Ready to play</div>
+          <div class="track-artist" id="player-artist">etsuko</div>
         </div>
-        <button class="btn-figma-like" id="player-like-btn" title="Add to Favorites">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        <button class="btn-control-ghost" id="player-like-btn" title="Like" type="button" aria-label="Like track">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20.6c-.25 0-.5-.09-.7-.27C6.1 15.65 3 12.75 3 9.1 3 6.2 5.25 4 8.05 4c1.6 0 3.15.77 3.95 2 .8-1.23 2.35-2 3.95-2C18.75 4 21 6.2 21 9.1c0 3.65-3.1 6.55-8.3 11.23-.2.18-.45.27-.7.27Z"/>
           </svg>
         </button>
-        <button class="btn-figma-icon-small" id="player-add-playlist-btn" title="Add to Playlist">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <button class="btn-control-ghost" id="player-add-playlist-btn" title="Add to Playlist" type="button" aria-label="Add to Playlist">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
         </button>
       </div>
 
-      <!-- Center: Playback Controls & Timeline -->
+      <!-- Center: Transport & Timeline -->
       <div class="player-center">
         <div class="player-controls">
-          <button class="figma-control-btn" id="btn-shuffle" title="Shuffle: Off">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+          <button class="control-btn" id="btn-shuffle" title="Shuffle" type="button" aria-label="Shuffle">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
             <span class="control-dot" id="shuffle-dot"></span>
           </button>
-          <button class="figma-control-btn" id="btn-prev" title="Previous">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2.5"></line></svg>
+          <button class="control-btn" id="btn-prev" title="Previous" type="button" aria-label="Previous">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M6 5h2v14H6V5zm3.5 7 9.5 6V6l-9.5 6z"/></svg>
           </button>
-          <button class="btn-figma-play" id="btn-play-pause" title="Play / Pause">
-            <svg id="icon-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="7 4 19 12 7 20 7 4"></polygon></svg>
-            <svg id="icon-pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+          <button class="btn-play-primary" id="btn-play-pause" title="Play / Pause" type="button" aria-label="Play or Pause">
+            <svg id="icon-play" viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><polygon points="7 4 19 12 7 20 7 4"></polygon></svg>
+            <svg id="icon-pause" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16" rx="1.2"></rect><rect x="14" y="4" width="4" height="16" rx="1.2"></rect></svg>
           </button>
-          <button class="figma-control-btn" id="btn-next" title="Next">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.5"></line></svg>
+          <button class="control-btn" id="btn-next" title="Next" type="button" aria-label="Next">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M16 5h2v14h-2V5zM5 18l9.5-6L5 6v12z"/></svg>
           </button>
-          <button class="figma-control-btn" id="btn-repeat" title="Repeat: Off">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+          <button class="control-btn" id="btn-repeat" title="Repeat" type="button" aria-label="Repeat">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 2 21 6 17 10"></polyline><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><polyline points="7 22 3 18 7 14"></polyline><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg>
             <span class="repeat-badge" id="repeat-badge" style="display:none;">1</span>
             <span class="control-dot" id="repeat-dot"></span>
           </button>
@@ -440,22 +476,22 @@
         </div>
       </div>
 
-      <!-- Right: Spectrum, Lyrics, Queue, Volume -->
+      <!-- Right: Visualizer, Lyrics, Queue, Expand, Volume -->
       <div class="player-right">
-        <canvas id="audio-visualizer" width="80" height="26" title="Live Frequency Analyzer"></canvas>
-        <button class="figma-control-btn" id="btn-lyrics-toggle" title="Lyrics Overlay">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+        <canvas id="audio-visualizer" width="52" height="22" title="Spectrum"></canvas>
+        <button class="control-btn" id="btn-lyrics-toggle" title="Lyrics" type="button" aria-label="Lyrics">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
         </button>
-        <button class="figma-control-btn" id="btn-queue-toggle" title="Queue Drawer">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        <button class="control-btn" id="btn-queue-toggle" title="Queue" type="button" aria-label="Queue">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
         </button>
-        <button class="figma-control-btn" id="btn-expand-player" title="Expand Full Player">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+        <button class="control-btn" id="btn-expand-player" title="Expand Player" type="button" aria-label="Expand Player">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
         </button>
         <div class="volume-container">
-          <button class="figma-control-btn" id="btn-volume-icon" title="Mute">
-            <svg id="icon-vol-high" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
-            <svg id="icon-vol-mute" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+          <button class="control-btn" id="btn-volume-icon" title="Mute" type="button" aria-label="Volume">
+            <svg id="icon-vol-high" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg>
+            <svg id="icon-vol-mute" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line></svg>
           </button>
           <div class="volume-scrubber" id="volume-scrubber">
             <div class="volume-progress" id="volume-progress">
@@ -469,83 +505,81 @@
 
   <!-- Create Playlist Modal -->
   <div class="modal-backdrop" id="modal-new-playlist" style="display:none;">
-    <div class="modal-box">
+    <div class="modal-box liquid-glass">
       <div class="modal-header">
-        <h3>Create New Playlist</h3>
-        <span class="modal-badge">PLAYLIST</span>
+        <h3>New Playlist</h3>
+        <span class="modal-badge">LIBRARY</span>
       </div>
-      <input type="text" id="input-playlist-name" placeholder="Playlist name (e.g. Night Drive, Gym Hype)..." maxlength="40">
-      <textarea id="input-playlist-desc" placeholder="Add a description or vibe tags..." rows="3"></textarea>
+      <input type="text" id="input-playlist-name" placeholder="Playlist name" maxlength="40">
+      <textarea id="input-playlist-desc" placeholder="Optional description" rows="3"></textarea>
       <div class="modal-actions">
-        <button class="btn-figma-secondary" id="btn-modal-cancel">Cancel</button>
-        <button class="btn-figma-primary" id="btn-modal-save">Create Playlist</button>
+        <button class="btn-subtle-pill" id="btn-modal-cancel" type="button">Cancel</button>
+        <button class="btn-solid-white" id="btn-modal-save" type="button">Create</button>
       </div>
     </div>
   </div>
 
   <!-- Add to Playlist Modal -->
   <div class="modal-backdrop" id="modal-add-to-playlist" style="display:none;">
-    <div class="modal-box">
+    <div class="modal-box liquid-glass">
       <div class="modal-header">
-        <h3>Add Track to Playlist</h3>
+        <h3>Add to Playlist</h3>
         <span class="modal-badge" id="modal-add-track-title">Track</span>
       </div>
-      <p style="font-size:13px; color:var(--text-sub);">Select which playlist to store this track in:</p>
+      <p class="modal-sub-copy">Choose a playlist for this track:</p>
       <div class="playlist-select-list" id="modal-playlist-select-list"></div>
       <div class="modal-actions">
-        <button class="btn-figma-secondary" id="btn-modal-add-cancel">Done</button>
+        <button class="btn-solid-white" id="btn-modal-add-cancel" type="button">Done</button>
       </div>
     </div>
   </div>
 
-  <!-- Profile Customization Modal -->
+  <!-- Profile Modal -->
   <div class="modal-backdrop" id="modal-profile" style="display:none;">
-    <div class="modal-box">
+    <div class="modal-box liquid-glass">
       <div class="modal-header">
-        <h3>Custom Profile</h3>
-        <span class="modal-badge">IDENTITY</span>
+        <h3>Profile</h3>
+        <span class="modal-badge">ACCOUNT</span>
       </div>
       <div class="profile-preview-box">
         <img id="profile-modal-avatar-preview" src="assets/default_user.png" alt="Avatar" class="profile-preview-img" onerror="this.src='assets/default_user.png'">
         <div class="profile-avatar-actions">
           <input type="file" id="input-profile-file" accept="image/*" style="display:none;">
-          <button type="button" class="btn-figma-secondary btn-upload-avatar" id="btn-choose-pfp-file">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-            <span>Choose from Files</span>
+          <button type="button" class="btn-subtle-pill btn-upload-avatar" id="btn-choose-pfp-file">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <span>Upload Photo</span>
           </button>
-          <button type="button" class="btn-figma-text" id="btn-reset-pfp-default" style="color:var(--text-muted); font-size:12px; margin-top:4px;">
-            Reset to Default
-          </button>
+          <button type="button" class="btn-text-subtle" id="btn-reset-pfp-default">Reset to default</button>
         </div>
       </div>
       <label class="modal-label">Display Name</label>
-      <input type="text" id="input-profile-name" placeholder="Enter display name (optional)..." maxlength="30">
-      <label class="modal-label">Status / Bio</label>
-      <input type="text" id="input-profile-bio" placeholder="What's on your mind? (optional)..." maxlength="80">
+      <input type="text" id="input-profile-name" placeholder="Display name (optional)" maxlength="30">
+      <label class="modal-label">Status</label>
+      <input type="text" id="input-profile-bio" placeholder="Short bio (optional)" maxlength="80">
       <input type="hidden" id="input-profile-avatar">
       <div class="profile-version-bar">
         <span class="version-tag" id="profile-version-label">etsuko music v69.5</span>
-        <button type="button" class="btn-check-update" id="btn-check-update-manual">Check for Updates</button>
+        <button type="button" class="btn-check-update" id="btn-check-update-manual">Check Updates</button>
       </div>
       <div class="modal-actions">
-        <button class="btn-figma-secondary" id="btn-modal-profile-cancel">Cancel</button>
-        <button class="btn-figma-primary" id="btn-modal-profile-save">Save Profile</button>
+        <button class="btn-subtle-pill" id="btn-modal-profile-cancel" type="button">Cancel</button>
+        <button class="btn-solid-white" id="btn-modal-profile-save" type="button">Save</button>
       </div>
     </div>
   </div>
 
-  <!-- Cyber Auto-Update Progress Modal -->
+  <!-- Minimal Update Progress Modal -->
   <div class="modal-backdrop update-modal-backdrop" id="modal-update-progress" style="display:none;">
-    <div class="modal-box update-modal-box">
+    <div class="modal-box liquid-glass update-modal-box">
       <div class="modal-header">
         <div class="update-modal-header-left">
-          <span class="live-dot pulse"></span>
-          <h3 id="update-modal-title">DOWNLOADING UPDATE // v69.5</h3>
+          <span class="live-dot"></span>
+          <h3 id="update-modal-title">Downloading Update</h3>
         </div>
-        <span class="modal-badge">OTA MATRIX</span>
+        <span class="modal-badge">UPDATE</span>
       </div>
 
-      <p class="update-modal-sub" id="update-modal-status">Connecting to global release server...</p>
+      <p class="update-modal-sub" id="update-modal-status">Connecting...</p>
 
       <div class="update-progress-track">
         <div class="update-progress-fill" id="update-progress-fill" style="width: 0%;"></div>
@@ -554,11 +588,11 @@
       <div class="update-stats-grid">
         <div class="update-stat-item">
           <span class="stat-label">PROGRESS</span>
-          <span class="stat-value cyan" id="update-stat-percent">0.0%</span>
+          <span class="stat-value" id="update-stat-percent">0.0%</span>
         </div>
         <div class="update-stat-item">
-          <span class="stat-label">PAYLOAD</span>
-          <span class="stat-value" id="update-stat-size">0.0 / 24.2 MB</span>
+          <span class="stat-label">SIZE</span>
+          <span class="stat-value" id="update-stat-size">0.0 MB</span>
         </div>
         <div class="update-stat-item">
           <span class="stat-label">SPEED</span>
@@ -567,49 +601,44 @@
       </div>
 
       <div class="modal-actions" style="margin-top: 18px;">
-        <button class="btn-figma-secondary" id="btn-cancel-update">Cancel</button>
+        <button class="btn-subtle-pill" id="btn-cancel-update" type="button">Cancel</button>
       </div>
     </div>
   </div>
 
-  <!-- Full-Screen / Expanded Music Player Overlay -->
+  <!-- Full-Screen Expanded Player Overlay -->
   <div class="expanded-player-overlay" id="expanded-player-overlay">
-    <!-- Ambient blurred background artwork -->
     <div class="expanded-bg-art" id="expanded-bg-art"></div>
     <div class="expanded-backdrop-overlay"></div>
 
-    <!-- Expanded Top Bar -->
     <header class="expanded-top-bar">
-      <button class="btn-figma-icon btn-expanded-minimize" id="btn-expanded-minimize" title="Minimize Player (Esc)">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
+      <button class="btn-icon-subtle btn-expanded-minimize" id="btn-expanded-minimize" title="Close (Esc)" type="button" aria-label="Minimize Player">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
       </button>
+
       <div class="expanded-header-title">
-        <span class="live-dot pulse"></span>
+        <span class="live-dot"></span>
         <span id="expanded-header-label">NOW PLAYING</span>
       </div>
+
       <div class="expanded-top-actions">
-        <div class="expanded-tab-pills">
-          <button class="expanded-tab-pill active" data-tab="lyrics" id="tab-btn-lyrics">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+        <div class="expanded-tab-pills liquid-glass" role="tablist">
+          <span class="expanded-tab-indicator" id="expanded-tab-indicator" aria-hidden="true"></span>
+          <button class="expanded-tab-pill active" data-tab="lyrics" id="tab-btn-lyrics" role="tab" type="button">
             <span>Lyrics</span>
           </button>
-          <button class="expanded-tab-pill" data-tab="queue" id="tab-btn-queue">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+          <button class="expanded-tab-pill" data-tab="queue" id="tab-btn-queue" role="tab" type="button">
             <span>Queue</span>
           </button>
-          <button class="expanded-tab-pill" data-tab="recommended" id="tab-btn-recommended">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-            <span>Recommended</span>
+          <button class="expanded-tab-pill" data-tab="recommended" id="tab-btn-recommended" role="tab" type="button">
+            <span>Up Next</span>
           </button>
         </div>
       </div>
     </header>
 
-    <!-- Expanded Body Layout -->
     <div class="expanded-body">
-      <!-- Left Column: Master Artwork & Main Controls -->
+      <!-- Left: Artwork & Controls -->
       <div class="expanded-left-col">
         <div class="expanded-cover-wrapper">
           <img id="expanded-cover-img" src="assets/default_cover.png" alt="Album Cover" class="expanded-cover-img" onerror="this.src='assets/default_cover.png'">
@@ -617,26 +646,22 @@
 
         <div class="expanded-track-meta-row">
           <div class="expanded-meta-text">
-            <h1 class="expanded-title" id="expanded-title">Ready to Stream</h1>
-            <h2 class="expanded-artist" id="expanded-artist">Etsuko Studio</h2>
-            <p class="expanded-album" id="expanded-album">Master Audio Engine</p>
+            <h1 class="expanded-title" id="expanded-title">Ready to play</h1>
+            <h2 class="expanded-artist" id="expanded-artist">etsuko</h2>
+            <p class="expanded-album" id="expanded-album">Obsidian Audio</p>
           </div>
           <div class="expanded-meta-actions">
-            <button class="btn-expanded-action" id="expanded-like-btn" title="Like Track">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            <button class="btn-expanded-action" id="expanded-like-btn" title="Like" type="button" aria-label="Like track">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20.6c-.25 0-.5-.09-.7-.27C6.1 15.65 3 12.75 3 9.1 3 6.2 5.25 4 8.05 4c1.6 0 3.15.77 3.95 2 .8-1.23 2.35-2 3.95-2C18.75 4 21 6.2 21 9.1c0 3.65-3.1 6.55-8.3 11.23-.2.18-.45.27-.7.27Z"/>
               </svg>
             </button>
-            <button class="btn-expanded-action" id="expanded-add-playlist-btn" title="Add to Playlist">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
+            <button class="btn-expanded-action" id="expanded-add-playlist-btn" title="Add to Playlist" type="button" aria-label="Add to Playlist">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
             </button>
           </div>
         </div>
 
-        <!-- Scrubber & Timestamps -->
         <div class="expanded-scrubber-container">
           <div class="expanded-scrubber-bar" id="expanded-timeline-scrubber">
             <div class="expanded-scrubber-buffered" id="expanded-scrubber-buffered"></div>
@@ -650,88 +675,77 @@
           </div>
         </div>
 
-        <!-- Master Playback Controls -->
         <div class="expanded-controls-row">
-          <button class="expanded-control-btn" id="expanded-btn-shuffle" title="Shuffle">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+          <button class="expanded-control-btn" id="expanded-btn-shuffle" title="Shuffle" type="button" aria-label="Shuffle">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
             <span class="control-dot" id="expanded-shuffle-dot"></span>
           </button>
-          <button class="expanded-control-btn" id="expanded-btn-prev" title="Previous Track">
-            <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2.5"></line></svg>
+          <button class="expanded-control-btn" id="expanded-btn-prev" title="Previous" type="button" aria-label="Previous">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 5h2v14H6V5zm3.5 7 9.5 6V6l-9.5 6z"/></svg>
           </button>
-          <button class="expanded-btn-play-pause" id="expanded-btn-play-pause" title="Play / Pause">
-            <svg id="expanded-icon-play" viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><polygon points="7 4 19 12 7 20 7 4"></polygon></svg>
-            <svg id="expanded-icon-pause" viewBox="0 0 24 24" width="28" height="28" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+          <button class="expanded-btn-play-pause" id="expanded-btn-play-pause" title="Play / Pause" type="button" aria-label="Play or Pause">
+            <svg id="expanded-icon-play" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="7 4 19 12 7 20 7 4"></polygon></svg>
+            <svg id="expanded-icon-pause" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16" rx="1.2"></rect><rect x="14" y="4" width="4" height="16" rx="1.2"></rect></svg>
           </button>
-          <button class="expanded-control-btn" id="expanded-btn-next" title="Next Track">
-            <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.5"></line></svg>
+          <button class="expanded-control-btn" id="expanded-btn-next" title="Next" type="button" aria-label="Next">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M16 5h2v14h-2V5zM5 18l9.5-6L5 6v12z"/></svg>
           </button>
-          <button class="expanded-control-btn" id="expanded-btn-repeat" title="Repeat">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+          <button class="expanded-control-btn" id="expanded-btn-repeat" title="Repeat" type="button" aria-label="Repeat">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 2 21 6 17 10"></polyline><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><polyline points="7 22 3 18 7 14"></polyline><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg>
             <span class="repeat-badge" id="expanded-repeat-badge" style="display:none;">1</span>
             <span class="control-dot" id="expanded-repeat-dot"></span>
           </button>
         </div>
 
-        <!-- Volume Subsystem in Expanded View -->
         <div class="expanded-volume-row">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg>
           <div class="expanded-volume-track" id="expanded-volume-track">
             <div class="expanded-volume-fill" id="expanded-volume-fill"></div>
           </div>
         </div>
       </div>
 
-      <!-- Right Column: Interactive Content (Lyrics / Queue / Recommended) -->
+      <!-- Right: Lyrics / Queue / Recommended -->
       <div class="expanded-right-col">
-        <!-- 1. Lyrics Panel -->
         <div class="expanded-panel active" id="panel-lyrics">
           <div class="panel-header">
             <div class="panel-header-badge">
-              <span class="lyrics-mode-badge" id="expanded-lyrics-status">SYNCHRONIZED VOCALS</span>
+              <span class="lyrics-mode-badge" id="expanded-lyrics-status">SYNCED LYRICS</span>
             </div>
-            <button class="btn-lyrics-follow" id="expanded-lyrics-follow-btn" title="Follow Current Lyric">
-              <span>● Auto-Scroll On</span>
-            </button>
+            <button class="btn-lyrics-follow active" id="expanded-lyrics-follow-btn" title="Auto-Scroll" type="button">• Auto-Scroll On</button>
           </div>
           <div class="expanded-lyrics-scroll-box" id="expanded-lyrics-container" dir="auto">
-            <div class="lyrics-placeholder">Select a song to display lyrics...</div>
+            <div class="lyrics-placeholder">Play a track to see lyrics.</div>
           </div>
         </div>
 
-        <!-- 2. Up Next Queue Panel -->
         <div class="expanded-panel" id="panel-queue">
           <div class="panel-header">
             <div class="queue-title-wrap">
-              <h3>Up Next in Queue</h3>
+              <h3>Up Next</h3>
               <span class="queue-count-pill" id="expanded-queue-count">0 tracks</span>
             </div>
-            <button class="btn-figma-text btn-clear-queue-text" id="expanded-btn-clear-queue">Clear All</button>
+            <button class="btn-text-subtle btn-clear-queue-text" id="expanded-btn-clear-queue" type="button">Clear</button>
           </div>
-          <div class="expanded-queue-list" id="expanded-queue-list">
-            <!-- Populated dynamically with upcoming tracks -->
-          </div>
+          <div class="expanded-queue-list" id="expanded-queue-list"></div>
         </div>
 
-        <!-- 3. Recommended For You Panel -->
         <div class="expanded-panel" id="panel-recommended">
           <div class="panel-header">
             <div class="rec-title-wrap">
-              <h3>Recommended For You</h3>
-              <span class="rec-vibe-tag" id="expanded-rec-vibe-tag">Based on current vibe</span>
+              <h3>Recommended</h3>
+              <span class="rec-vibe-tag" id="expanded-rec-vibe-tag">Based on current track</span>
             </div>
-            <span class="panel-badge-pill">SMART ML</span>
+            <span class="panel-badge-pill">AUTOPLAY</span>
           </div>
-          <div class="expanded-rec-list" id="expanded-rec-list">
-            <!-- Populated dynamically with vibe recommendations -->
-          </div>
+          <div class="expanded-rec-list" id="expanded-rec-list"></div>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Toast Notification -->
-  <div class="app-toast" id="app-toast" style="display:none;"></div>
+  <div class="app-toast liquid-glass" id="app-toast" style="display:none;"></div>
 
   <audio id="audio-engine" preload="auto" crossorigin="anonymous" referrerpolicy="no-referrer"></audio>
   <script src="js/api.js"></script>
@@ -739,4 +753,3 @@
   <script src="js/app.js"></script>
 </body>
 </html>
-

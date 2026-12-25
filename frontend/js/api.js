@@ -311,19 +311,20 @@ class EtsukoAPI {
     };
   }
 
-  async getLyrics(title, artist, duration = null) {
+  async getLyrics(title, artist, duration = null, videoId = null) {
     if (!title) return { type: 'unavailable', message: 'No lyrics available' };
     const cleanedTitle = this.cleanTitle(title);
     const cleanedArtist = (artist && artist !== 'Unknown Artist') ? artist.replace(/\s*-\s*Topic/i, '').trim() : '';
-    const cacheKey = `lyrics_${cleanedTitle}_${cleanedArtist}`.toLowerCase();
+    const cacheKey = `lyrics_${videoId || ''}_${cleanedTitle}_${cleanedArtist}`.toLowerCase();
 
     if (this._lyricsCache.has(cacheKey)) {
       return this._lyricsCache.get(cacheKey);
     }
 
-    // 1. First attempt backend lyrics endpoint (combines LRCLIB & YouTube Music)
+    // 1. First attempt backend lyrics endpoint with real videoId (combines LRCLIB & YouTube Music)
     try {
-      const res = await fetch(`/api/lyrics/${encodeURIComponent(cleanedTitle)}?title=${encodeURIComponent(cleanedTitle)}&artist=${encodeURIComponent(cleanedArtist)}`);
+      const pathId = encodeURIComponent(videoId || 'lookup');
+      const res = await fetch(`/api/lyrics/${pathId}?title=${encodeURIComponent(cleanedTitle)}&artist=${encodeURIComponent(cleanedArtist)}`);
       if (res.ok) {
         const data = await res.json();
         if (data.synced && typeof data.synced === 'string') {

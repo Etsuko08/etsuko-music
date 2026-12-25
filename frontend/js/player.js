@@ -28,6 +28,8 @@ class EtsukoPlayer {
     this.currentPlayToken = 0;
     this.isFetchingRecommendations = false;
     this.consecutiveFailures = 0;
+    this._retriedCurrentTrack = false;
+    this.expandedTabIndicator = null;
 
     this.initElements();
     this.initExpandedElements();
@@ -112,6 +114,8 @@ class EtsukoPlayer {
     this.tabBtnLyrics = document.getElementById('tab-btn-lyrics');
     this.tabBtnQueue = document.getElementById('tab-btn-queue');
     this.tabBtnRecommended = document.getElementById('tab-btn-recommended');
+    this.expandedTabPills = document.querySelector('.expanded-tab-pills');
+    this.expandedTabIndicator = document.getElementById('expanded-tab-indicator');
     this.panelLyrics = document.getElementById('panel-lyrics');
     this.panelQueue = document.getElementById('panel-queue');
     this.panelRecommended = document.getElementById('panel-recommended');
@@ -404,6 +408,7 @@ class EtsukoPlayer {
     this.updateExpandedTrackMeta();
     this.syncLyricsScroll(true);
     this.renderQueueUI();
+    requestAnimationFrame(() => this.syncExpandedTabIndicator(false));
   }
 
   closeExpandedPlayer() {
@@ -424,12 +429,40 @@ class EtsukoPlayer {
       if (t.panel) t.panel.classList.toggle('active', t.name === tabName);
     });
 
+    this.syncExpandedTabIndicator(true);
+
     if (tabName === 'lyrics') {
       this.syncLyricsScroll(true);
     } else if (tabName === 'queue') {
       this.renderQueueUI();
     } else if (tabName === 'recommended') {
       this.renderRecommendationsUI();
+    }
+  }
+
+  syncExpandedTabIndicator(animate = true) {
+    if (!this.expandedTabPills || !this.expandedTabIndicator) return;
+    const activeBtn = this.expandedTabPills.querySelector('.expanded-tab-pill.active');
+    if (!activeBtn) return;
+    const wrapRect = this.expandedTabPills.getBoundingClientRect();
+    const btnRect = activeBtn.getBoundingClientRect();
+    if (!wrapRect.width || !btnRect.width) return;
+    const x = btnRect.left - wrapRect.left;
+    const w = btnRect.width;
+    if (!animate) {
+      this.expandedTabIndicator.style.transition = 'none';
+    } else {
+      this.expandedTabIndicator.style.transition = '';
+    }
+    this.expandedTabIndicator.style.width = `${w.toFixed(1)}px`;
+    this.expandedTabIndicator.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+    if (animate) {
+      this.expandedTabIndicator.classList.remove('jelly');
+      void this.expandedTabIndicator.offsetWidth;
+      this.expandedTabIndicator.classList.add('jelly');
+    } else {
+      void this.expandedTabIndicator.offsetWidth;
+      this.expandedTabIndicator.style.transition = '';
     }
   }
 
@@ -512,6 +545,16 @@ class EtsukoPlayer {
       this.loadRecommendations(track, playToken);
     }
 
+    // Reset elapsed/duration labels immediately so old track duration never flashes over new track
+    if (this.currentTimeLabel) this.currentTimeLabel.textContent = '0:00';
+    if (this.totalDurationLabel) this.totalDurationLabel.textContent = track.duration || '0:00';
+    if (this.scrubberProgress) this.scrubberProgress.style.width = '0%';
+    if (this.scrubberBuffered) this.scrubberBuffered.style.width = '0%';
+    if (this.expandedCurrentTime) this.expandedCurrentTime.textContent = '0:00';
+    if (this.expandedTotalDuration) this.expandedTotalDuration.textContent = track.duration || '0:00';
+    if (this.expandedScrubberFill) this.expandedScrubberFill.style.width = '0%';
+    if (this.expandedScrubberBuffered) this.expandedScrubberBuffered.style.width = '0%';
+
     // Update Bottom & Expanded Metas
     this.updateTrackMetaUI(track);
     this.updateExpandedTrackMeta();
@@ -537,25 +580,33 @@ class EtsukoPlayer {
       body: JSON.stringify(track)
     }).catch(() => {});
 
-    // Stream Audio through local proxy
+    // Stream Audio through local proxy with token-guarded retry & cache-busting refresh
+    this._retriedCurrentTrack = false;
     try {
       this.userPaused = false;
       this.audio.src = `/api/proxy_stream/${encodeURIComponent(track.videoId)}`;
       if (this.audioContext && this.audioContext.state === 'suspended') {
-        this.audioContext.resume();
+        this.audioContext.resume().catch(() => {});
       }
       await this.audio.play();
+      if (playToken !== this.currentPlayToken) return;
       this.consecutiveFailures = 0;
     } catch (e) {
+      if (playToken !== this.currentPlayToken) return;
       if (e && (e.name === 'AbortError' || e.code === 20)) return;
-      console.warn('[Etsuko] Play delayed, retrying...', e);
+      console.warn('[Etsuko] Initial stream attempt failed, refreshing URL...', e);
       try {
-        await new Promise(r => setTimeout(r, 400));
+        this._retriedCurrentTrack = true;
+        this.audio.src = `/api/proxy_stream/${encodeURIComponent(track.videoId)}?retry=1&_t=${Date.now()}`;
+        await new Promise(r => setTimeout(r, 250));
+        if (playToken !== this.currentPlayToken) return;
         await this.audio.play();
+        if (playToken !== this.currentPlayToken) return;
         this.consecutiveFailures = 0;
       } catch (err2) {
+        if (playToken !== this.currentPlayToken) return;
         if (err2 && (err2.name === 'AbortError' || err2.code === 20)) return;
-        console.error('[Etsuko] Stream error:', err2);
+        console.error('[Etsuko] Stream error after retry:', err2);
         this.handlePlaybackFailure();
       }
     }
@@ -602,12 +653,12 @@ class EtsukoPlayer {
     if (this.playerLikeBtn) {
       this.playerLikeBtn.classList.toggle('liked', isLiked);
       const svg = this.playerLikeBtn.querySelector('svg');
-      if (svg) svg.setAttribute('fill', isLiked ? '#ec4899' : 'none');
+      if (svg) svg.setAttribute('fill', isLiked ? '#ffffff' : 'none');
     }
     if (this.expandedLikeBtn) {
       this.expandedLikeBtn.classList.toggle('liked', isLiked);
       const svg = this.expandedLikeBtn.querySelector('svg');
-      if (svg) svg.setAttribute('fill', isLiked ? '#ec4899' : 'none');
+      if (svg) svg.setAttribute('fill', isLiked ? '#ffffff' : 'none');
     }
   }
 
@@ -723,7 +774,7 @@ class EtsukoPlayer {
     if (this.expandedLyricsStatus) this.expandedLyricsStatus.textContent = 'SEARCHING';
 
     try {
-      const res = await window.api.getLyrics(track.title, track.artist);
+      const res = await window.api.getLyrics(track.title, track.artist, null, track.videoId);
       this.currentLyrics = res;
       this.activeLyricIndex = -1;
 
@@ -1166,6 +1217,17 @@ class EtsukoPlayer {
   handleAudioError(e) {
     if (this.userPaused) return;
     if (this.audio.error && this.audio.error.code === 1) return;
+    if (this.currentTrack && !this._retriedCurrentTrack) {
+      this._retriedCurrentTrack = true;
+      const vid = this.currentTrack.videoId;
+      const token = this.currentPlayToken;
+      console.warn('[Etsuko] Audio error, auto-refreshing stream once for', vid);
+      this.audio.src = `/api/proxy_stream/${encodeURIComponent(vid)}?retry=1&_t=${Date.now()}`;
+      this.audio.play().catch(() => {
+        if (token === this.currentPlayToken) this.handlePlaybackFailure();
+      });
+      return;
+    }
     console.warn('[Etsuko] HTMLAudioElement error:', e, this.audio.error);
     this.handlePlaybackFailure();
   }
@@ -1205,7 +1267,7 @@ class EtsukoPlayer {
       for (let i = 0; i < barCount; i++) {
         const val = this.dataArray[i % this.dataArray.length] / 255;
         const barHeight = Math.max(2, val * height * 0.85);
-        this.canvasCtx.fillStyle = `rgba(0, 240, 255, ${0.3 + val * 0.7})`;
+        this.canvasCtx.fillStyle = `rgba(255, 255, 255, ${0.26 + val * 0.72})`;
         this.canvasCtx.fillRect(x, height - barHeight, barWidth, barHeight);
         x += barWidth + gap;
       }

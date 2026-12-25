@@ -91,7 +91,7 @@ def main():
         width=1280,
         height=820,
         min_size=(960, 600),
-        background_color='#09090d',
+        background_color='#000000',
         hidden=True,
         focus=True
     )
@@ -102,7 +102,7 @@ def main():
             if sys.platform == 'win32':
                 import ctypes
                 time.sleep(0.05)
-                hwnd = ctypes.windll.user32.FindWindowW(None, "Etsuko")
+                hwnd = ctypes.windll.user32.FindWindowW(None, "etsuko music")
                 if hwnd:
                     ctypes.windll.user32.ShowWindow(hwnd, 9)  # SW_RESTORE
                     ctypes.windll.user32.SetForegroundWindow(hwnd)
